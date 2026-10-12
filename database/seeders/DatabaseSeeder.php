@@ -15,11 +15,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Crear Administrador de prueba
+        User::create([
+            'name' => 'Administrador',
+            'email' => 'admin@planifix.com',
+            'password' => bcrypt('password'),
+            'rol' => 'admin',
+        ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Crear Entrenador de prueba
+        User::create([
+            'name' => 'Entrenador Test',
+            'email' => 'entrenador@planifix.com',
+            'password' => bcrypt('password'),
+            'rol' => 'entrenador',
         ]);
     }
 }
