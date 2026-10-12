@@ -22,7 +22,14 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'rol',
     ];
+
+
+    public function alumnos()
+    {
+        return $this->hasMany(Alumno::class, 'entrenador_id');
+    }
 
     /**
      * The attributes that should be hidden for serialization.
