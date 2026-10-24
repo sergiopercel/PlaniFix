@@ -68,7 +68,22 @@ class EjercicioController extends Controller
      */
     public function edit(Ejercicio $ejercicio)
     {
-        //
+        $zonasArticulares = [
+            'cabeza_cuello' => 'Cabeza / Cuello',
+            'hombros' => 'Hombros',
+            'codos' => 'Codos',
+            'munecas' => 'Muñecas',
+            'mano' => 'Mano',
+            'torax' => 'Tórax',
+            'lumbar' => 'Lumbar',
+            'lumbopelvico' => 'Lumbopélvico',
+            'cadera' => 'Cadera',
+            'rodilla' => 'Rodilla',
+            'tobillo' => 'Tobillo',
+            'pie' => 'Pie',
+        ];
+
+        return view('ejercicios.edit', compact('ejercicio', 'zonasArticulares'));
     }
 
     /**
@@ -76,7 +91,15 @@ class EjercicioController extends Controller
      */
     public function update(Request $request, Ejercicio $ejercicio)
     {
-        //
+        $request->validate([
+        'nombre' => 'required|string|max:150',
+        'zona_articular' => 'required|in:cabeza_cuello,hombros,codos,munecas,mano,torax,lumbar,lumbopelvico,cadera,rodilla,tobillo,pie',
+        'descripcion' => 'nullable|string',
+    ]);
+
+    $ejercicio->update($request->all());
+
+    return redirect()->route('ejercicios.index')->with('success', 'Ejercicio actualizado correctamente.');
     }
 
     /**
@@ -84,6 +107,8 @@ class EjercicioController extends Controller
      */
     public function destroy(Ejercicio $ejercicio)
     {
-        //
+        $ejercicio->delete();
+
+    return redirect()->route('ejercicios.index')->with('success', 'Ejercicio eliminado correctamente.');
     }
 }
