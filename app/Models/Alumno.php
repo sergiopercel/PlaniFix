@@ -11,7 +11,15 @@ class Alumno extends Model
         'apellidos',
         'entrenador_id',
         'kdrive_folder_id',
+        'activo',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'activo' => 'boolean',
+        ];
+    }
 
     public function entrenador()
     {
