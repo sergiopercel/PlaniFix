@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,20 +16,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Crear Administrador de prueba
-        User::create([
-            'name' => 'Administrador',
-            'email' => 'admin@planifix.com',
-            'password' => bcrypt('password'),
-            'rol' => 'admin',
-        ]);
+        $admin = config('planifix.admin');
 
-        // Crear Entrenador de prueba
-        User::create([
-            'name' => 'Entrenador Test',
-            'email' => 'entrenador@planifix.com',
-            'password' => bcrypt('password'),
-            'rol' => 'entrenador',
-        ]);
+        if (empty($admin['email']) || empty($admin['password'])) {
+            throw new RuntimeException('Define ADMIN_EMAIL y ADMIN_PASSWORD en el archivo .env antes de ejecutar el seeder.');
+        }
+
+        // firstOrCreate: si el admin ya existe no se toca (no se sobrescribe su contraseña).
+        // La contraseña se cifra sola por el cast 'hashed' del modelo User.
+        User::firstOrCreate(
+            ['email' => $admin['email']],
+            [
+                'name' => $admin['name'],
+                'password' => $admin['password'],
+                'rol' => 'admin',
+            ]
+        );
     }
 }
