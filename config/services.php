@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    'kdrive' => [
+        'base_url' => env('KDRIVE_BASE_URL', 'https://api.infomaniak.com/3/drive'),
+        'token' => env('KDRIVE_API_TOKEN'),
+        'drive_id' => env('KDRIVE_ID'),
+        'root_folder_id' => env('KDRIVE_ALUMNOS_FOLDER_ID'),
+
+        // Carpetas (dentro de cada entrenador) donde se archivan los alumnos que ya no entrenan.
+        // Cada entrenador la nombra a su manera; la comparación no distingue mayúsculas.
+        'carpetas_inactivos' => [
+            '_NO ENTRENAN',
+            '_YA NO ENTRENAN',
+            'ZPROGRAMACIONES ANTIGUAS',
+            'A Ya no entrenan',
+        ],
+    ],
+
 ];
