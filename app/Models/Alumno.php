@@ -8,7 +8,6 @@ class Alumno extends Model
 {
     protected $fillable = [
         'nombre',
-        'apellidos',
         'entrenador_id',
         'kdrive_folder_id',
         'activo',
