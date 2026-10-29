@@ -41,6 +41,10 @@ return [
         'drive_id' => env('KDRIVE_ID'),
         'root_folder_id' => env('KDRIVE_ALUMNOS_FOLDER_ID'),
 
+        // Solo las carpetas de la raíz cuyo nombre contiene este texto son de entrenadores
+        // (así se ignoran otras como "BIBLIOGRAFÍA").
+        'marca_carpeta_entrenador' => 'SESIONES',
+
         // Carpetas (dentro de cada entrenador) donde se archivan los alumnos que ya no entrenan.
         // Cada entrenador la nombra a su manera; la comparación no distingue mayúsculas.
         'carpetas_inactivos' => [
