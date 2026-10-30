@@ -1,19 +1,21 @@
 <?php
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
+use App\Models\User;
 
-    $response->assertStatus(200);
+// El registro público está desactivado: los entrenadores los da de alta el administrador.
+
+test('la pantalla de registro no existe', function () {
+    $this->get('/register')->assertNotFound();
 });
 
-test('new users can register', function () {
-    $response = $this->post('/register', [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
+test('no se pueden crear cuentas desde fuera de la aplicacion', function () {
+    $this->post('/register', [
+        'name' => 'Intruso',
+        'email' => 'intruso@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ]);
+    ])->assertNotFound();
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
 });
