@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AlumnoController;
 use App\Http\Controllers\EjercicioController;
+use App\Http\Controllers\EntrenadorController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,13 @@ Route::middleware('auth')->group(function () {
     // Rutas de Alumnos (los datos vienen de kDrive: no se crean ni editan desde la app)
     Route::get('/alumnos', [AlumnoController::class, 'index'])->name('alumnos.index');
     Route::post('/alumnos/sincronizar', [AlumnoController::class, 'sincronizar'])->name('alumnos.sincronizar');
+
+    // Rutas solo para el administrador
+    Route::middleware('can:administrar')->group(function () {
+        Route::resource('entrenadores', EntrenadorController::class)
+            ->except('show')
+            ->parameters(['entrenadores' => 'entrenador']);
+    });
 });
 
 require __DIR__.'/auth.php';

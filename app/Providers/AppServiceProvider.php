@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Acciones reservadas al coordinador (p. ej. gestionar entrenadores).
+        // Se usa en rutas con ->middleware('can:administrar') y en vistas con @can('administrar').
+        Gate::define('administrar', fn (User $user) => $user->rol === 'admin');
     }
 }

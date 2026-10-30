@@ -21,6 +21,11 @@
                     <x-nav-link :href="route('alumnos.index')" :active="request()->routeIs('alumnos.*')">
                         {{ __('Alumnos') }}
                     </x-nav-link>
+                    @can('administrar')
+                    <x-nav-link :href="route('entrenadores.index')" :active="request()->routeIs('entrenadores.*')">
+                        {{ __('Entrenadores') }}
+                    </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
