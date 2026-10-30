@@ -1,7 +1,8 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\AlumnoController;
 use App\Http\Controllers\EjercicioController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -13,10 +14,17 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    // Rutas de Perfil
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Rutas del Catálogo de Ejercicios
     Route::resource('ejercicios', EjercicioController::class);
+
+    // Rutas de Alumnos (los datos vienen de kDrive: no se crean ni editan desde la app)
+    Route::get('/alumnos', [AlumnoController::class, 'index'])->name('alumnos.index');
+    Route::post('/alumnos/sincronizar', [AlumnoController::class, 'sincronizar'])->name('alumnos.sincronizar');
 });
 
 require __DIR__.'/auth.php';

@@ -18,6 +18,9 @@
                     <x-nav-link :href="route('ejercicios.index')" :active="request()->routeIs('ejercicios.*')">
                         {{ __('Ejercicios') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('alumnos.index')" :active="request()->routeIs('alumnos.*')">
+                        {{ __('Alumnos') }}
+                    </x-nav-link>
                 </div>
             </div>
 
