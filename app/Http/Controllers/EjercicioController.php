@@ -56,14 +56,6 @@ class EjercicioController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     */
-    public function show(Ejercicio $ejercicio)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      */
     public function edit(Ejercicio $ejercicio)

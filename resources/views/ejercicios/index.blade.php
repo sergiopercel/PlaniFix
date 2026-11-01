@@ -4,9 +4,11 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Catálogo de Ejercicios') }}
             </h2>
+            @can('administrar')
             <a href="{{ route('ejercicios.create') }}" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-md shadow-sm transition-colors duration-150">
                 + Añadir Ejercicio
             </a>
+            @endcan
         </div>
     </x-slot>
 
@@ -30,7 +32,9 @@
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zona Articular</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
+                                    @can('administrar')
                                     <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                                    @endcan
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
@@ -47,6 +51,7 @@
                                     <td class="px-6 py-4 text-sm text-gray-500">
                                         {{ $ejercicio->descripcion ?? 'Sin descripción' }}
                                     </td>
+                                    @can('administrar')
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <a href="{{ route('ejercicios.edit', $ejercicio) }}" class="text-indigo-600 hover:text-indigo-900 mr-3">Editar</a>
 
@@ -56,6 +61,7 @@
                                             <button type="submit" class="text-red-600 hover:text-red-900">Eliminar</button>
                                         </form>
                                     </td>
+                                    @endcan
                                 </tr>
                                 @endforeach
                             </tbody>

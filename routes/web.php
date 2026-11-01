@@ -20,8 +20,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Rutas del Catálogo de Ejercicios
-    Route::resource('ejercicios', EjercicioController::class);
+    // Catálogo de Ejercicios: todos lo consultan; crearlos, editarlos o borrarlos es solo del administrador (más abajo)
+    Route::get('/ejercicios', [EjercicioController::class, 'index'])->name('ejercicios.index');
 
     // Rutas de Alumnos (los datos vienen de kDrive: no se crean ni editan desde la app)
     Route::get('/alumnos', [AlumnoController::class, 'index'])->name('alumnos.index');
@@ -29,6 +29,8 @@ Route::middleware('auth')->group(function () {
 
     // Rutas solo para el administrador
     Route::middleware('can:administrar')->group(function () {
+        Route::resource('ejercicios', EjercicioController::class)->except(['index', 'show']);
+
         Route::resource('entrenadores', EntrenadorController::class)
             ->except('show')
             ->parameters(['entrenadores' => 'entrenador']);
