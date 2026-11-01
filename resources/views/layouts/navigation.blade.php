@@ -81,6 +81,17 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('ejercicios.index')" :active="request()->routeIs('ejercicios.*')">
+                {{ __('Ejercicios') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('alumnos.index')" :active="request()->routeIs('alumnos.*')">
+                {{ __('Alumnos') }}
+            </x-responsive-nav-link>
+            @can('administrar')
+            <x-responsive-nav-link :href="route('entrenadores.index')" :active="request()->routeIs('entrenadores.*')">
+                {{ __('Entrenadores') }}
+            </x-responsive-nav-link>
+            @endcan
         </div>
 
         <!-- Responsive Settings Options -->
