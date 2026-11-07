@@ -6,13 +6,12 @@ use App\Http\Controllers\EntrenadorController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// La aplicación no tiene portada: se entra al panel (el middleware auth envía al login a quien no ha iniciado sesión).
+Route::redirect('/', '/dashboard');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware('auth')->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     // Rutas de Perfil
