@@ -2,105 +2,136 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TipoTrabajo;
+use App\Models\Categoria;
 use App\Models\Ejercicio;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
+/**
+ * Catálogo de ejercicios: todos lo consultan; crear, editar y borrar es solo del administrador (ver rutas).
+ */
 class EjercicioController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        $ejercicios = Ejercicio::orderBy('zona_articular')->orderBy('nombre')->get();
-        return view('ejercicios.index', compact('ejercicios'));
-    }
+    private const POR_PAGINA = 50;
 
     /**
-     * Show the form for creating a new resource.
+     * Listado con búsqueda por nombre y filtro por categoría y/o tipo de trabajo.
      */
-    public function create()
+    public function index(Request $request): View
     {
-        $zonasArticulares = [
-            'cabeza_cuello' => 'Cabeza / Cuello',
-            'hombros' => 'Hombros',
-            'codos' => 'Codos',
-            'munecas' => 'Muñecas',
-            'mano' => 'Mano',
-            'torax' => 'Tórax',
-            'lumbar' => 'Lumbar',
-            'lumbopelvico' => 'Lumbopélvico',
-            'cadera' => 'Cadera',
-            'rodilla' => 'Rodilla',
-            'tobillo' => 'Tobillo',
-            'pie' => 'Pie',
-        ];
-
-        return view('ejercicios.create', compact('zonasArticulares'));
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'nombre' => 'required|string|max:150',
-            'zona_articular' => 'required|in:cabeza_cuello,hombros,codos,munecas,mano,torax,lumbar,lumbopelvico,cadera,rodilla,tobillo,pie',
-            'descripcion' => 'nullable|string',
+        $filtros = $request->validate([
+            'buscar' => ['nullable', 'string', 'max:100'],
+            'categoria' => ['nullable', 'integer', 'exists:categorias,id'],
+            'tipo' => ['nullable', Rule::enum(TipoTrabajo::class)],
         ]);
 
-        Ejercicio::create($request->all());
+        $categoria = $filtros['categoria'] ?? null;
+        $tipo = $filtros['tipo'] ?? null;
+
+        $ejercicios = Ejercicio::query()
+            // En MySQL/MariaDB un ENUM se ordena por su posición en la definición (región, movimiento, otros).
+            ->with(['categorias' => fn ($query) => $query->orderBy('grupo')->orderBy('orden')])
+            ->when($filtros['buscar'] ?? null, fn ($query, $texto) => $query->where('nombre', 'like', "%{$texto}%"))
+            // Categoría y tipo se comprueban en la MISMA fila de la tabla intermedia (p. ej. Hombros con tipo Movilidad).
+            ->when($categoria || $tipo, fn ($query) => $query->whereHas('categorias', function ($query) use ($categoria, $tipo) {
+                $query->when($categoria, fn ($q) => $q->where('categorias.id', $categoria))
+                    ->when($tipo, fn ($q) => $q->where('categoria_ejercicio.tipo', $tipo));
+            }))
+            ->orderBy('nombre')
+            ->paginate(self::POR_PAGINA)
+            ->withQueryString();
+
+        return view('ejercicios.index', [
+            'ejercicios' => $ejercicios,
+            'categorias' => Categoria::agrupadas(),
+            'tipos' => TipoTrabajo::cases(),
+            'filtros' => $filtros,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('ejercicios.create', $this->datosFormulario());
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $datos = $this->validar($request);
+
+        DB::transaction(function () use ($datos) {
+            $ejercicio = Ejercicio::create(['nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null]);
+            $ejercicio->categorias()->sync($this->clasificacion($datos));
+        });
 
         return redirect()->route('ejercicios.index')->with('success', 'Ejercicio creado correctamente.');
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Ejercicio $ejercicio)
+    public function edit(Ejercicio $ejercicio): View
     {
-        $zonasArticulares = [
-            'cabeza_cuello' => 'Cabeza / Cuello',
-            'hombros' => 'Hombros',
-            'codos' => 'Codos',
-            'munecas' => 'Muñecas',
-            'mano' => 'Mano',
-            'torax' => 'Tórax',
-            'lumbar' => 'Lumbar',
-            'lumbopelvico' => 'Lumbopélvico',
-            'cadera' => 'Cadera',
-            'rodilla' => 'Rodilla',
-            'tobillo' => 'Tobillo',
-            'pie' => 'Pie',
-        ];
+        $ejercicio->load('categorias');
 
-        return view('ejercicios.edit', compact('ejercicio', 'zonasArticulares'));
+        return view('ejercicios.edit', ['ejercicio' => $ejercicio, ...$this->datosFormulario()]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Ejercicio $ejercicio)
+    public function update(Request $request, Ejercicio $ejercicio): RedirectResponse
     {
-        $request->validate([
-        'nombre' => 'required|string|max:150',
-        'zona_articular' => 'required|in:cabeza_cuello,hombros,codos,munecas,mano,torax,lumbar,lumbopelvico,cadera,rodilla,tobillo,pie',
-        'descripcion' => 'nullable|string',
-    ]);
+        $datos = $this->validar($request, $ejercicio);
 
-    $ejercicio->update($request->all());
+        DB::transaction(function () use ($ejercicio, $datos) {
+            $ejercicio->update(['nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null]);
+            // sync() deja la tabla intermedia exactamente como está marcada en el formulario:
+            // añade las nuevas, quita las desmarcadas y actualiza el tipo de las que cambian.
+            $ejercicio->categorias()->sync($this->clasificacion($datos));
+        });
 
-    return redirect()->route('ejercicios.index')->with('success', 'Ejercicio actualizado correctamente.');
+        return redirect()->route('ejercicios.index')->with('success', 'Ejercicio actualizado correctamente.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Ejercicio $ejercicio)
+    public function destroy(Ejercicio $ejercicio): RedirectResponse
     {
+        // Sus clasificaciones se borran solas (cascadeOnDelete en categoria_ejercicio).
         $ejercicio->delete();
 
-    return redirect()->route('ejercicios.index')->with('success', 'Ejercicio eliminado correctamente.');
+        return redirect()->route('ejercicios.index')->with('success', 'Ejercicio eliminado correctamente.');
+    }
+
+    private function datosFormulario(): array
+    {
+        return ['categorias' => Categoria::agrupadas(), 'tipos' => TipoTrabajo::cases()];
+    }
+
+    /**
+     * El formulario envía categorias[ID][activa] (casilla) y categorias[ID][tipo] (desplegable).
+     */
+    private function validar(Request $request, ?Ejercicio $ejercicio = null): array
+    {
+        return $request->validate([
+            'nombre' => ['required', 'string', 'max:150', Rule::unique('ejercicios')->ignore($ejercicio)],
+            'descripcion' => ['nullable', 'string'],
+            'categorias' => ['nullable', 'array'],
+            'categorias.*.activa' => ['nullable', 'boolean'],
+            'categorias.*.tipo' => ['nullable', 'required_if_accepted:categorias.*.activa', Rule::enum(TipoTrabajo::class)],
+        ], [
+            'nombre.unique' => 'Ya existe un ejercicio con ese nombre en el catálogo.',
+            'categorias.*.tipo.required_if_accepted' => 'Elige el tipo de trabajo de cada categoría marcada.',
+        ]);
+    }
+
+    /**
+     * Convierte lo marcado en el formulario al formato de sync(): [id_categoria => ['tipo' => ...]].
+     * Se descartan IDs que no sean categorías reales (formulario manipulado).
+     */
+    private function clasificacion(array $datos): array
+    {
+        $marcadas = collect($datos['categorias'] ?? [])->filter(fn (array $categoria) => ! empty($categoria['activa']));
+        $existentes = Categoria::whereIn('id', $marcadas->keys())->pluck('id')->all();
+
+        return $marcadas->only($existentes)
+            ->map(fn (array $categoria) => ['tipo' => $categoria['tipo']])
+            ->all();
     }
 }

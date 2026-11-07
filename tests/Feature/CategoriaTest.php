@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->seed(CategoriaSeeder::class);
-    $this->ejercicio = Ejercicio::create(['nombre' => 'Bird-dog', 'zona_articular' => 'lumbopelvico']);
+    $this->ejercicio = Ejercicio::create(['nombre' => 'Bird-dog']);
 });
 
 test('el seeder crea las 23 categorias y no las duplica si se ejecuta otra vez', function () {

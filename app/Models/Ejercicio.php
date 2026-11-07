@@ -9,7 +9,6 @@ class Ejercicio extends Model
 {
     protected $fillable = [
         'nombre',
-        'zona_articular',
         'descripcion',
     ];
 
