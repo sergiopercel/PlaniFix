@@ -26,7 +26,7 @@ return new class extends Migration
                 'cadera',
                 'rodilla',
                 'tobillo',
-                'pie'
+                'pie',
             ]);
             $table->text('descripcion')->nullable();
             $table->timestamps();

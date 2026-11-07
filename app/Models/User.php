@@ -26,7 +26,6 @@ class User extends Authenticatable
         'kdrive_folder_id',
     ];
 
-
     public function alumnos()
     {
         return $this->hasMany(Alumno::class, 'entrenador_id');
