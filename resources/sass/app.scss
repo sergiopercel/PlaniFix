@@ -16,6 +16,18 @@ $primary: #4f46e5 !default;
     width: auto;
 }
 
+// Pantallas de acceso (login, recuperar contraseña...).
+.tarjeta-acceso {
+    width: 100%;
+    max-width: 28rem;
+}
+
+.logo-acceso {
+    max-width: 100%;
+    max-height: 8rem;
+    width: auto;
+}
+
 // Etiquetas de clasificación de ejercicios (colores por grupo de categoría).
 .etiqueta-region {
     background-color: var(--bs-primary-bg-subtle);

@@ -1,122 +1,57 @@
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-    <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <!-- Logo -->
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+@php
+    // Secciones del menú. Un único menú sirve para escritorio y para móvil/tablet (Bootstrap lo pliega tras el botón ☰).
+    $secciones = [
+        ['ruta' => 'dashboard', 'activa' => 'dashboard', 'texto' => 'Panel'],
+        ['ruta' => 'ejercicios.index', 'activa' => 'ejercicios.*', 'texto' => 'Ejercicios'],
+        ['ruta' => 'alumnos.index', 'activa' => 'alumnos.*', 'texto' => 'Alumnos'],
+        ['ruta' => 'entrenadores.index', 'activa' => 'entrenadores.*', 'texto' => 'Entrenadores', 'permiso' => 'administrar'],
+    ];
+@endphp
+
+<nav class="navbar navbar-expand-md bg-body border-bottom shadow-sm">
+    <div class="container">
+        <a class="navbar-brand" href="{{ route('dashboard') }}">
+            <x-application-logo />
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-principal" aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir el menú">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="menu-principal">
+            <ul class="navbar-nav me-auto">
+                @foreach ($secciones as $seccion)
+                    @if (! isset($seccion['permiso']) || Gate::allows($seccion['permiso']))
+                    @php($activa = request()->routeIs($seccion['activa']))
+                    <li class="nav-item">
+                        <a class="nav-link @if ($activa) active fw-semibold @endif" href="{{ route($seccion['ruta']) }}" @if ($activa) aria-current="page" @endif>
+                            {{ $seccion['texto'] }}
+                        </a>
+                    </li>
+                    @endif
+                @endforeach
+            </ul>
+
+            <!-- Menú del usuario -->
+            <ul class="navbar-nav">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        {{ Auth::user()->name }}
                     </a>
-                </div>
-
-                <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
-                    <x-nav-link :href="route('ejercicios.index')" :active="request()->routeIs('ejercicios.*')">
-                        {{ __('Ejercicios') }}
-                    </x-nav-link>
-                    <x-nav-link :href="route('alumnos.index')" :active="request()->routeIs('alumnos.*')">
-                        {{ __('Alumnos') }}
-                    </x-nav-link>
-                    @can('administrar')
-                    <x-nav-link :href="route('entrenadores.index')" :active="request()->routeIs('entrenadores.*')">
-                        {{ __('Entrenadores') }}
-                    </x-nav-link>
-                    @endcan
-                </div>
-            </div>
-
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
-
-                        <!-- Authentication -->
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-
-                            <x-dropdown-link :href="route('logout')"
-                                onclick="event.preventDefault();
-                                                this.closest('form').submit();">
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
-            </div>
-
-            <!-- Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-500 transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Responsive Navigation Menu -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('ejercicios.index')" :active="request()->routeIs('ejercicios.*')">
-                {{ __('Ejercicios') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('alumnos.index')" :active="request()->routeIs('alumnos.*')">
-                {{ __('Alumnos') }}
-            </x-responsive-nav-link>
-            @can('administrar')
-            <x-responsive-nav-link :href="route('entrenadores.index')" :active="request()->routeIs('entrenadores.*')">
-                {{ __('Entrenadores') }}
-            </x-responsive-nav-link>
-            @endcan
-        </div>
-
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-1 border-t border-gray-200">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-            </div>
-
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
-
-                <!-- Authentication -->
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <x-responsive-nav-link :href="route('logout')"
-                        onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
-                </form>
-            </div>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text small text-body-secondary">{{ Auth::user()->email }}</span></li>
+                        <li><a class="dropdown-item" href="{{ route('profile.edit') }}">Mi perfil</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            {{-- Cerrar sesión modifica el estado (POST): botón de envío, funciona sin JavaScript --}}
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="dropdown-item">Cerrar sesión</button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
         </div>
     </div>
 </nav>
