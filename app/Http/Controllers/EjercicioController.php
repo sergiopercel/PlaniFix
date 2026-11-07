@@ -7,6 +7,7 @@ use App\Models\Categoria;
 use App\Models\Ejercicio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -20,8 +21,9 @@ class EjercicioController extends Controller
 
     /**
      * Listado con búsqueda por nombre y filtro por categoría y/o tipo de trabajo.
+     * Si la petición viene de la búsqueda en directo (fetch), se devuelve solo la tabla de resultados.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
         $filtros = $request->validate([
             'buscar' => ['nullable', 'string', 'max:100'],
@@ -44,6 +46,13 @@ class EjercicioController extends Controller
             ->orderBy('nombre')
             ->paginate(self::POR_PAGINA)
             ->withQueryString();
+
+        if ($request->ajax()) {
+            // Misma URL que la página completa: "Vary" evita que el navegador confunda una respuesta con la otra en su caché.
+            return response()
+                ->view('ejercicios._resultados', ['ejercicios' => $ejercicios, 'filtros' => $filtros])
+                ->header('Vary', 'X-Requested-With');
+        }
 
         return view('ejercicios.index', [
             'ejercicios' => $ejercicios,

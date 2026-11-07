@@ -176,3 +176,29 @@ test('el listado se pagina de 50 en 50 y conserva los filtros al cambiar de pagi
         ->and($respuesta->viewData('ejercicios')->total())->toBe(60);
     $respuesta->assertSee('buscar=plank&amp;page=2', false);
 });
+
+// --- Búsqueda en directo (fetch) ---
+
+test('la busqueda en directo devuelve solo la tabla de resultados', function () {
+    Ejercicio::create(['nombre' => 'Bird-dog']);
+
+    $respuesta = $this->actingAs($this->entrenador)
+        ->get('/ejercicios?buscar=bird', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertHeader('Vary', 'X-Requested-With')
+        ->assertSee('Bird-dog')
+        ->assertDontSee('Sentadilla goblet');
+
+    // Sin layout ni formulario de filtros: solo el trozo que sustituye el JavaScript.
+    expect($respuesta->getContent())->not->toContain('<html')
+        ->and($respuesta->getContent())->not->toContain('id="filtros"');
+});
+
+test('sin javascript la busqueda devuelve la pagina completa', function () {
+    $this->actingAs($this->entrenador)->get('/ejercicios?buscar=goblet')
+        ->assertOk()
+        ->assertSee('<html', false)
+        ->assertSee('id="filtros"', false)
+        ->assertSee('id="resultados"', false)
+        ->assertSee('Sentadilla goblet');
+});
