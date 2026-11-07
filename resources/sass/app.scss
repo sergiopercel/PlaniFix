@@ -1,0 +1,33 @@
+// Estilos de PlaniFix: Bootstrap 5 compilado con el color de la marca.
+//
+// $primary llega desde vite.config.js (VITE_MARCA_COLOR_PRIMARIO en el .env). Si no está definido,
+// se usa este color neutro de PlaniFix (!default = "solo si nadie lo ha definido antes").
+$primary: #4f46e5 !default;
+
+// Fuente del sistema (la de Bootstrap por defecto): no depende de internet, importante en la red local del centro.
+
+@import 'bootstrap/scss/bootstrap';
+
+// --- Ajustes propios ---
+
+// Logo de la barra de navegación: altura fija, ancho proporcional.
+.navbar-brand img {
+    height: 2.25rem;
+    width: auto;
+}
+
+// Etiquetas de clasificación de ejercicios (colores por grupo de categoría).
+.etiqueta-region {
+    background-color: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+}
+
+.etiqueta-movimiento {
+    background-color: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+.etiqueta-otros {
+    background-color: var(--bs-secondary-bg-subtle);
+    color: var(--bs-secondary-text-emphasis);
+}
