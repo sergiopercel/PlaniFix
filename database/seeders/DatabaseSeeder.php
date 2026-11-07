@@ -16,6 +16,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Datos de referencia de la aplicación (antes que el admin, que puede fallar si falta su configuración).
+        $this->call(CategoriaSeeder::class);
+
         $admin = config('planifix.admin');
 
         if (empty($admin['email']) || empty($admin['password'])) {
