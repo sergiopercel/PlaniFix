@@ -6,70 +6,68 @@
     $asignadas = $ejercicio?->categorias->pluck('pivot.tipo', 'id')->all() ?? [];
 @endphp
 
-<!-- Nombre -->
-<div class="mb-4">
-    <label for="nombre" class="block font-medium text-sm text-gray-700">Nombre del Ejercicio</label>
-    <input type="text" name="nombre" id="nombre" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full" value="{{ old('nombre', $ejercicio?->nombre) }}" required autofocus>
+<div class="mb-3">
+    <label for="nombre" class="form-label">Nombre del ejercicio</label>
+    <input type="text" name="nombre" id="nombre" value="{{ old('nombre', $ejercicio?->nombre) }}" class="form-control @error('nombre') is-invalid @enderror" required autofocus>
     @error('nombre')
-        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+        <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 </div>
 
-<!-- Descripción -->
-<div class="mb-4">
-    <label for="descripcion" class="block font-medium text-sm text-gray-700">Descripción / Indicaciones</label>
-    <textarea name="descripcion" id="descripcion" rows="3" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full">{{ old('descripcion', $ejercicio?->descripcion) }}</textarea>
+<div class="mb-3">
+    <label for="descripcion" class="form-label">Descripción / Indicaciones</label>
+    <textarea name="descripcion" id="descripcion" rows="3" class="form-control @error('descripcion') is-invalid @enderror">{{ old('descripcion', $ejercicio?->descripcion) }}</textarea>
     @error('descripcion')
-        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+        <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 </div>
 
-<!-- Clasificación -->
 <fieldset class="mb-4">
-    <legend class="block font-medium text-sm text-gray-700">Clasificación</legend>
-    <p class="text-gray-500 text-xs mb-3">Marca las categorías del ejercicio y elige el tipo de trabajo en cada una. Puede estar a la vez en una región y en un movimiento.</p>
+    <legend class="form-label fs-6 mb-1">Clasificación</legend>
+    <p class="form-text mt-0 mb-3">Marca las categorías del ejercicio y elige el tipo de trabajo en cada una. Puede estar a la vez en una región y en un movimiento.</p>
 
-    <div class="grid gap-4 md:grid-cols-2">
+    {{-- Región ocupa todo el ancho (es el grupo más largo, a dos columnas); Movimiento y Otros, uno al lado del otro --}}
+    <div class="row g-3">
         @foreach ($categorias as $grupo => $lista)
-        <div class="border border-gray-200 rounded-md p-3 {{ $grupo === 'region' ? 'md:col-span-2' : '' }}">
-            <h3 class="font-semibold text-sm text-gray-800 mb-2">{{ GrupoCategoria::from($grupo)->etiqueta() }}</h3>
+            <div class="{{ $grupo === 'region' ? 'col-12' : 'col-md-6' }}">
+                <div class="border rounded p-3 h-100">
+                    <h3 class="h6 mb-3">{{ GrupoCategoria::from($grupo)->etiqueta() }}</h3>
 
-            <div class="grid gap-2 {{ $grupo === 'region' ? 'sm:grid-cols-2' : '' }}">
-                @foreach ($lista as $categoria)
-                @php
-                    $marcada = (bool) old("categorias.{$categoria->id}.activa", array_key_exists($categoria->id, $asignadas));
-                    $tipoActual = old("categorias.{$categoria->id}.tipo", $asignadas[$categoria->id] ?? '');
-                @endphp
-                <div>
-                    <div class="flex items-center gap-2">
-                        <label class="flex items-center gap-2 grow text-sm text-gray-700">
-                            <input type="checkbox" name="categorias[{{ $categoria->id }}][activa]" value="1" data-tipo="tipo-{{ $categoria->id }}" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" @checked($marcada)>
-                            {{ $categoria->nombre }}
-                        </label>
-                        <select name="categorias[{{ $categoria->id }}][tipo]" id="tipo-{{ $categoria->id }}" aria-label="Tipo de trabajo en {{ $categoria->nombre }}" class="text-sm py-1 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm disabled:bg-gray-100 disabled:text-gray-400">
-                            <option value="">—</option>
-                            @foreach ($tipos as $tipo)
-                            <option value="{{ $tipo->value }}" @selected($tipoActual === $tipo->value)>{{ $tipo->etiqueta() }}</option>
-                            @endforeach
-                        </select>
+                    <div class="row g-2">
+                        @foreach ($lista as $categoria)
+                            @php
+                                $marcada = (bool) old("categorias.{$categoria->id}.activa", array_key_exists($categoria->id, $asignadas));
+                                $tipoActual = old("categorias.{$categoria->id}.tipo", $asignadas[$categoria->id] ?? '');
+                            @endphp
+                            <div class="{{ $grupo === 'region' ? 'col-sm-6' : 'col-12' }}">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="form-check flex-grow-1 mb-0">
+                                        <input type="checkbox" name="categorias[{{ $categoria->id }}][activa]" value="1" id="categoria-{{ $categoria->id }}" data-tipo="tipo-{{ $categoria->id }}" class="form-check-input" @checked($marcada)>
+                                        <label for="categoria-{{ $categoria->id }}" class="form-check-label">{{ $categoria->nombre }}</label>
+                                    </div>
+                                    <select name="categorias[{{ $categoria->id }}][tipo]" id="tipo-{{ $categoria->id }}" aria-label="Tipo de trabajo en {{ $categoria->nombre }}" class="form-select form-select-sm w-auto @error("categorias.{$categoria->id}.tipo") is-invalid @enderror">
+                                        <option value="">—</option>
+                                        @foreach ($tipos as $tipo)
+                                            <option value="{{ $tipo->value }}" @selected($tipoActual === $tipo->value)>{{ $tipo->etiqueta() }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                {{-- d-block: el mensaje no es hermano directo del select (está fuera de su fila) --}}
+                                @error("categorias.{$categoria->id}.tipo")
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        @endforeach
                     </div>
-                    @error("categorias.{$categoria->id}.tipo")
-                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                    @enderror
                 </div>
-                @endforeach
             </div>
-        </div>
         @endforeach
     </div>
 </fieldset>
 
-<!-- Botones -->
-<div class="flex items-center justify-end mt-4 gap-4">
-    <a href="{{ route('ejercicios.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Cancelar</a>
-    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-md shadow-sm transition-colors duration-150">
-        Guardar Ejercicio
-    </button>
+<div class="d-flex justify-content-end align-items-center gap-2">
+    <a href="{{ route('ejercicios.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">Guardar ejercicio</button>
 </div>
 
 <script>

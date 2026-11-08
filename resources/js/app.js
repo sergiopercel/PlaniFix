@@ -1,7 +1,7 @@
+// Configuración de axios de Laravel (el archivo se llama bootstrap.js por convención de Laravel; no es Bootstrap).
 import './bootstrap';
 
-import Alpine from 'alpinejs';
+// Componentes JavaScript de Bootstrap: menú desplegable, menú móvil (collapse), ventanas modales...
+import * as bootstrap from 'bootstrap';
 
-window.Alpine = Alpine;
-
-Alpine.start();
+window.bootstrap = bootstrap;

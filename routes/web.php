@@ -6,19 +6,17 @@ use App\Http\Controllers\EntrenadorController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// La aplicación no tiene portada: se entra al panel (el middleware auth envía al login a quien no ha iniciado sesión).
+Route::redirect('/', '/dashboard');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware('auth')->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    // Rutas de Perfil
+    // Rutas de Perfil (sin borrar la propia cuenta: las bajas las da el coordinador)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Catálogo de Ejercicios: todos lo consultan; crearlos, editarlos o borrarlos es solo del administrador (más abajo)
     Route::get('/ejercicios', [EjercicioController::class, 'index'])->name('ejercicios.index');

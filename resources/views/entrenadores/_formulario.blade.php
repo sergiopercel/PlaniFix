@@ -3,53 +3,49 @@
     $carpetaActual = $entrenador?->kdrive_folder_id ?? '';
 @endphp
 
-<!-- Nombre -->
-<div class="mb-4">
-    <label for="name" class="block font-medium text-sm text-gray-700">Nombre</label>
-    <input type="text" name="name" id="name" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full" value="{{ old('name', $entrenador?->name) }}" required autofocus>
+<div class="mb-3">
+    <label for="name" class="form-label">Nombre</label>
+    <input type="text" name="name" id="name" value="{{ old('name', $entrenador?->name) }}" class="form-control @error('name') is-invalid @enderror" required autofocus>
     @error('name')
-        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+        <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 </div>
 
-<!-- Email -->
-<div class="mb-4">
-    <label for="email" class="block font-medium text-sm text-gray-700">Email (con él inicia sesión)</label>
-    <input type="email" name="email" id="email" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full" value="{{ old('email', $entrenador?->email) }}" required>
+<div class="mb-3">
+    <label for="email" class="form-label">Email (con él inicia sesión)</label>
+    <input type="email" name="email" id="email" value="{{ old('email', $entrenador?->email) }}" class="form-control @error('email') is-invalid @enderror" required>
     @error('email')
-        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+        <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 </div>
 
-<!-- Contraseña -->
-<div class="mb-4">
-    <label for="password" class="block font-medium text-sm text-gray-700">
+<div class="mb-3">
+    <label for="password" class="form-label">
         {{ $entrenador ? 'Nueva contraseña (déjala vacía para no cambiarla)' : 'Contraseña inicial' }}
     </label>
-    <input type="password" name="password" id="password" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full" autocomplete="new-password" @required(! $entrenador)>
-    <p class="text-gray-500 text-xs mt-1">Mínimo 8 caracteres. El entrenador podrá cambiarla desde su perfil.</p>
+    <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror" autocomplete="new-password" @required(! $entrenador)>
     @error('password')
-        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+        <div class="invalid-feedback">{{ $message }}</div>
     @enderror
+    <div class="form-text">Mínimo 8 caracteres. El entrenador podrá cambiarla desde su perfil.</div>
+</div>
+
+<div class="mb-3">
+    <label for="password_confirmation" class="form-label">Repite la contraseña</label>
+    <input type="password" name="password_confirmation" id="password_confirmation" class="form-control" autocomplete="new-password" @required(! $entrenador)>
 </div>
 
 <div class="mb-4">
-    <label for="password_confirmation" class="block font-medium text-sm text-gray-700">Repite la contraseña</label>
-    <input type="password" name="password_confirmation" id="password_confirmation" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full" autocomplete="new-password" @required(! $entrenador)>
-</div>
-
-<!-- Carpeta de kDrive -->
-<div class="mb-4">
-    <label for="kdrive_folder_id" class="block font-medium text-sm text-gray-700">Carpeta de sesiones en kDrive</label>
+    <label for="kdrive_folder_id" class="form-label">Carpeta de sesiones en kDrive</label>
 
     @if ($carpetas === null)
         {{-- Sin lista de carpetas no se envía el campo: al editar se conserva la carpeta actual --}}
-        <div class="mt-1 bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded text-sm">
+        <div class="alert alert-warning small mb-0">
             No se ha podido cargar la lista de carpetas: {{ $avisoKdrive }}
             {{ $carpetaActual ? 'Se mantendrá la carpeta actual.' : 'Puedes guardar sin carpeta y vincularla más tarde.' }}
         </div>
     @else
-        <select name="kdrive_folder_id" id="kdrive_folder_id" data-inicial="{{ $carpetaActual }}" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full">
+        <select name="kdrive_folder_id" id="kdrive_folder_id" data-inicial="{{ $carpetaActual }}" class="form-select @error('kdrive_folder_id') is-invalid @enderror">
             <option value="">— Sin carpeta —</option>
             @foreach ($carpetas as $carpeta)
                 <option value="{{ $carpeta['id'] }}" @selected((string) old('kdrive_folder_id', $carpetaActual) === (string) $carpeta['id'])>
@@ -57,18 +53,16 @@
                 </option>
             @endforeach
         </select>
-        <p class="text-gray-500 text-xs mt-1">Solo aparecen las carpetas que no están vinculadas a otro entrenador. Al guardar se le asignarán los alumnos que contiene.</p>
+        <div class="form-text">Solo aparecen las carpetas que no están vinculadas a otro entrenador. Al guardar se le asignarán los alumnos que contiene.</div>
     @endif
 
+    {{-- d-block: si kDrive no respondió no hay <select> al que acompañar, y el error debe verse igual --}}
     @error('kdrive_folder_id')
-        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+        <div class="invalid-feedback d-block">{{ $message }}</div>
     @enderror
 </div>
 
-<!-- Botones -->
-<div class="flex items-center justify-end mt-4 gap-4">
-    <a href="{{ route('entrenadores.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Cancelar</a>
-    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm rounded-md shadow-sm transition-colors duration-150">
-        Guardar Entrenador
-    </button>
+<div class="d-flex justify-content-end align-items-center gap-2">
+    <a href="{{ route('entrenadores.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">Guardar entrenador</button>
 </div>

@@ -1,82 +1,61 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Entrenadores') }}
-            </h2>
-            <a href="{{ route('entrenadores.create') }}" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-md shadow-sm transition-colors duration-150">
-                + Añadir Entrenador
-            </a>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h1 class="h4 mb-0">Entrenadores</h1>
+            <a href="{{ route('entrenadores.create') }}" class="btn btn-primary">+ Añadir entrenador</a>
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
-            @if (session('success'))
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded" role="alert">
-                {{ session('success') }}
-            </div>
-            @endif
-
-            @if (session('error'))
-            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded" role="alert">
-                {{ session('error') }}
-            </div>
-            @endif
-
-            @if ($avisoKdrive)
-            <div class="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded" role="alert">
-                No se han podido cargar los nombres de las carpetas: {{ $avisoKdrive }}
-            </div>
-            @endif
-
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    @if ($entrenadores->isEmpty())
-                    <p class="text-gray-500 text-center py-4">Aún no hay entrenadores dados de alta.</p>
-                    @else
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Carpeta kDrive</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Alumnos activos</th>
-                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                @foreach ($entrenadores as $entrenador)
-                                <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ $entrenador->name }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $entrenador->email }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                        @if ($entrenador->kdrive_folder_id)
-                                        {{ $nombresCarpetas[$entrenador->kdrive_folder_id] ?? "Carpeta {$entrenador->kdrive_folder_id}" }}
-                                        @else
-                                        <span class="text-yellow-700">Sin carpeta</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $entrenador->alumnos_activos_count }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <a href="{{ route('entrenadores.edit', $entrenador) }}" class="text-indigo-600 hover:text-indigo-900 mr-3">Editar</a>
-
-                                        <form action="{{ route('entrenadores.destroy', $entrenador) }}" method="POST" class="inline"
-                                              onsubmit="return confirm(@js("¿Seguro que quieres eliminar a {$entrenador->name}? Sus alumnos se conservarán sin entrenador asignado."));">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:text-red-900">Eliminar</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    @endif
-                </div>
-            </div>
+    @if ($avisoKdrive)
+        <div class="alert alert-warning" role="alert">
+            No se han podido cargar los nombres de las carpetas: {{ $avisoKdrive }}
         </div>
+    @endif
+
+    <div class="card shadow-sm">
+        @if ($entrenadores->isEmpty())
+            <div class="card-body text-center text-body-secondary">Aún no hay entrenadores dados de alta.</div>
+        @else
+            {{-- table-responsive: en pantallas estrechas la tabla se desplaza dentro de su caja, no la página entera --}}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nombre</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Carpeta kDrive</th>
+                            <th scope="col">Alumnos activos</th>
+                            <th scope="col" class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($entrenadores as $entrenador)
+                            <tr>
+                                <td class="fw-semibold text-nowrap">{{ $entrenador->name }}</td>
+                                <td class="text-body-secondary">{{ $entrenador->email }}</td>
+                                <td class="text-nowrap">
+                                    @if ($entrenador->kdrive_folder_id)
+                                        {{ $nombresCarpetas[$entrenador->kdrive_folder_id] ?? "Carpeta {$entrenador->kdrive_folder_id}" }}
+                                    @else
+                                        <span class="badge text-bg-warning">Sin carpeta</span>
+                                    @endif
+                                </td>
+                                <td>{{ $entrenador->alumnos_activos_count }}</td>
+                                <td class="text-end text-nowrap">
+                                    <a href="{{ route('entrenadores.edit', $entrenador) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+
+                                    <form action="{{ route('entrenadores.destroy', $entrenador) }}" method="POST" class="d-inline"
+                                          onsubmit="return confirm(@js("¿Seguro que quieres eliminar a {$entrenador->name}? Sus alumnos se conservarán sin entrenador asignado."));">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 </x-app-layout>
