@@ -14,10 +14,9 @@ Route::get('/dashboard', function () {
 })->middleware('auth')->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    // Rutas de Perfil
+    // Rutas de Perfil (sin borrar la propia cuenta: las bajas las da el coordinador)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Catálogo de Ejercicios: todos lo consultan; crearlos, editarlos o borrarlos es solo del administrador (más abajo)
     Route::get('/ejercicios', [EjercicioController::class, 'index'])->name('ejercicios.index');
