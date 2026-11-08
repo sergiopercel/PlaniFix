@@ -28,18 +28,18 @@ $primary: #4f46e5 !default;
     width: auto;
 }
 
-// Etiquetas de clasificación de ejercicios (colores por grupo de categoría).
+// Etiquetas de clasificación de ejercicios (un color sólido por grupo de categoría).
+// Colores neutros, distintos del de la marca: el color de la marca queda para botones y acciones.
+// Los text-bg-* de Bootstrap eligen solos la letra (negra o blanca) con color-contrast() al compilar,
+// así que el contraste se mantiene aunque cambien los colores.
 .etiqueta-region {
-    background-color: var(--bs-primary-bg-subtle);
-    color: var(--bs-primary-text-emphasis);
+    @extend .text-bg-info;
 }
 
 .etiqueta-movimiento {
-    background-color: var(--bs-success-bg-subtle);
-    color: var(--bs-success-text-emphasis);
+    @extend .text-bg-success;
 }
 
 .etiqueta-otros {
-    background-color: var(--bs-secondary-bg-subtle);
-    color: var(--bs-secondary-text-emphasis);
+    @extend .text-bg-secondary;
 }
