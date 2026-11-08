@@ -44,7 +44,7 @@ test('un entrenador ve el catalogo con su clasificacion pero no los botones de e
         ->assertSee('Sentadilla goblet')
         ->assertSee('Rodilla · Fuerza')
         ->assertSee('Dominantes rodilla · Fuerza')
-        ->assertDontSee('Añadir Ejercicio')
+        ->assertDontSee('Añadir ejercicio')
         ->assertDontSee('Eliminar');
 });
 
@@ -64,7 +64,7 @@ test('un entrenador no puede crear, editar ni borrar ejercicios aunque use la ur
 test('el administrador ve los botones de edicion', function () {
     $this->actingAs($this->admin)->get('/ejercicios')
         ->assertOk()
-        ->assertSee('Añadir Ejercicio')
+        ->assertSee('Añadir ejercicio')
         ->assertSee('Eliminar');
 });
 
