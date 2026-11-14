@@ -8,6 +8,7 @@ use App\Models\Hueco;
 use App\Models\HuecoEjercicio;
 use App\Models\Planificacion;
 use App\Models\User;
+use App\Services\RepartoPlanificacion;
 use Illuminate\Database\QueryException;
 
 beforeEach(function () {
@@ -94,6 +95,18 @@ test('al eliminar al entrenador la planificacion se conserva sin autor', functio
 
     expect($this->planificacion->fresh())->not->toBeNull()
         ->and($this->planificacion->fresh()->entrenador_id)->toBeNull();
+});
+
+test('el reparto carga los huecos y sus ejercicios desde la base de datos', function () {
+    $sesiones = (new RepartoPlanificacion)->sesiones(Planificacion::find($this->planificacion->id));
+
+    expect($sesiones)->toHaveCount(12)
+        ->and($sesiones[0]->activacion[1]->texto)->toBe('Circuito')
+        ->and($sesiones[0]->principal[1]->texto)->toBe('Sentadilla goblet. 3x10 x KB 12kg')
+        ->and($sesiones[1]->principal[1]->texto)->toBe('Zancada inversa')
+        ->and($sesiones[1]->principal[1]->negrita)->toBeTrue()
+        ->and($sesiones[2]->principal[1]->texto)->toBe('Sentadilla goblet. 3x10 x KB 12kg')
+        ->and($sesiones[0]->principal[2]->esBlanca())->toBeTrue();
 });
 
 test('dos huecos no pueden ocupar la misma linea de la misma parte', function () {
