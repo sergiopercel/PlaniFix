@@ -305,7 +305,10 @@ class KdriveService
         if ($respuesta->failed()) {
             // Del cuerpo solo se guarda el principio: puede ser el contenido de un archivo
             Log::error('kDrive: respuesta con error', ['ruta' => $ruta, 'estado' => $respuesta->status(), 'cuerpo' => mb_substr($respuesta->body(), 0, 500)]);
-            throw KdriveException::respuestaFallida($respuesta->status());
+
+            throw $respuesta->json('error.code') === 'lock_error'
+                ? KdriveException::excelBloqueado()
+                : KdriveException::respuestaFallida($respuesta->status());
         }
 
         return $respuesta;

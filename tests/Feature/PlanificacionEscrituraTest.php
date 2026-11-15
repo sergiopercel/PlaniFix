@@ -271,6 +271,25 @@ test('si la subida falla la planificacion sigue siendo un borrador', function ()
     expect($this->planificacion->fresh()->esBorrador())->toBeTrue();
 });
 
+test('si el excel esta abierto en kdrive se explica en vez de hablar de permisos', function () {
+    // Respuesta real de kDrive cuando OnlyOffice tiene el archivo abierto: 403, como la de falta de permiso
+    $archivo = ['id' => 601, 'name' => 'Planificación Lucía.xlsx', 'type' => 'file', 'last_modified_at' => MODIFICADO];
+    Http::fake([
+        'kdrive.test/3/drive/1/files/100/files*' => Http::response(['data' => [$archivo], 'has_more' => false]),
+        'kdrive.test/2/drive/1/files/601/download' => Http::response(excelDelAlumnoDePrueba()),
+        'kdrive.test/3/drive/1/files/601' => Http::response(['data' => $archivo]),
+        'kdrive.test/3/drive/1/upload*' => Http::response(['result' => 'error', 'error' => [
+            'code' => 'lock_error', 'description' => 'There is a lock on this file, locked by onlyoffice',
+        ]], 403),
+    ]);
+
+    $this->actingAs($this->ana)->post($this->escribir, ['modificado' => MODIFICADO])
+        ->assertRedirect($this->vistaPrevia)
+        ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'El Excel está abierto en kDrive') && ! str_contains($mensaje, 'token'));
+
+    expect($this->planificacion->fresh()->esBorrador())->toBeTrue();
+});
+
 test('no se escribe una planificacion que no es la ultima ni la de un alumno archivado', function () {
     Http::fake();
     Planificacion::create(['alumno_id' => $this->lucia->id, 'semana_inicio' => 3, 'sesiones_por_semana' => 2]);   // más reciente

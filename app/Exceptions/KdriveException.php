@@ -33,6 +33,16 @@ class KdriveException extends RuntimeException
         return new self($mensaje, $estado);
     }
 
+    /**
+     * kDrive responde 403 tanto si falta permiso como si el archivo está bloqueado: este caso se distingue
+     * por el código "lock_error" del cuerpo. OnlyOffice bloquea el Excel mientras está abierto (hasta 2 horas
+     * si no se entera de que se ha cerrado).
+     */
+    public static function excelBloqueado(): self
+    {
+        return new self('El Excel está abierto en kDrive (OnlyOffice) y no se puede escribir. Cierra todas las pestañas o dispositivos donde esté abierto, espera un par de minutos y vuelve a intentarlo. Si sigue bloqueado, kDrive lo libera solo como mucho en 2 horas.', 403);
+    }
+
     public static function alumnoSinCarpeta(): self
     {
         return new self('El alumno no tiene una carpeta de kDrive asociada: sincroniza los alumnos.');
