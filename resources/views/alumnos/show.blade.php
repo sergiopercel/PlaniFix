@@ -25,7 +25,12 @@
         </div>
     @endunless
 
-    <h2 class="h5 mb-3">Planificaciones</h2>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 mb-0">Planificaciones</h2>
+        @if ($alumno->activo)
+            <a href="{{ route('planificaciones.create', $alumno) }}" class="btn btn-primary">+ Nueva planificación</a>
+        @endif
+    </div>
 
     @if ($alumno->planificaciones->isEmpty())
         <div class="card card-body text-center text-body-secondary">
@@ -56,6 +61,11 @@
                     </h3>
                     <div id="planificacion-{{ $planificacion->id }}" class="accordion-collapse collapse {{ $loop->first ? 'show' : '' }}" data-bs-parent="#planificaciones">
                         <div class="accordion-body">
+                            {{-- Solo se edita la última planificación; las anteriores son de consulta --}}
+                            @if ($loop->first && $alumno->activo)
+                                <a href="{{ route('planificaciones.edit', $planificacion) }}" class="btn btn-sm btn-outline-primary float-end ms-3">Editar</a>
+                            @endif
+
                             <p class="small text-body-secondary">
                                 Creada el {{ $planificacion->created_at->format('d/m/Y') }}{{ $planificacion->entrenador ? " por {$planificacion->entrenador->name}" : '' }}.
                                 Cada bloque es una línea de la sesión: si tiene varios ejercicios, van rotando de una sesión a la siguiente.

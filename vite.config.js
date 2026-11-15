@@ -13,7 +13,8 @@ export default defineConfig(({ mode }) => {
     return {
         plugins: [
             laravel({
-                input: ['resources/sass/app.scss', 'resources/js/app.js'],
+                // editor-planificacion.js solo se carga en la pantalla del editor de planificaciones.
+                input: ['resources/sass/app.scss', 'resources/js/app.js', 'resources/js/editor-planificacion.js'],
                 refresh: true,
             }),
         ],

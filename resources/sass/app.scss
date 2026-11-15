@@ -33,6 +33,80 @@ $primary: #4f46e5 !default;
     min-height: calc(1.5em + 1rem);
 }
 
+// --- Editor de planificaciones ---
+
+// Cada línea de la sesión, con una banda de color según su tipo.
+.hueco {
+    border-left: 4px solid var(--bs-primary);
+
+    &[data-tipo='texto'] {
+        border-left-color: var(--bs-warning);
+        background-color: var(--bs-warning-bg-subtle);
+    }
+
+    &[data-tipo='blanco'] {
+        border-left-color: var(--bs-secondary-border-subtle);
+        background-color: var(--bs-tertiary-bg);
+    }
+
+    .num-fila {
+        width: 1.5rem;
+        flex-shrink: 0;
+        text-align: right;
+        color: var(--bs-secondary-color);
+    }
+
+    // El ejercicio y su detalle se reparten el ancho (algo más para el detalle, que suele ser más largo).
+    .campo-ejercicio {
+        flex-basis: 45%;
+    }
+
+    .campo-detalle {
+        flex-basis: 55%;
+    }
+
+    // Botones cuadrados y con tamaño suficiente para pulsarlos con el dedo en una tablet.
+    .btn-icono,
+    .btn-negrita {
+        min-width: 2.5rem;
+    }
+
+    .btn-negrita {
+        font-weight: 700;
+    }
+}
+
+// Lista de sugerencias del buscador de ejercicios, desplegada bajo el campo.
+.sugerencias {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: $zindex-dropdown;
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+// Resultado repartido en sesiones: en pantallas anchas se queda fijo al lado mientras se edita.
+.sesion {
+    font-size: $font-size-sm;
+
+    li {
+        min-height: 1.5em;
+        padding: 0.1rem 0;
+        border-bottom: 1px dashed var(--bs-border-color);
+    }
+}
+
+@include media-breakpoint-up(xl) {
+    .resultado-lateral {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+    }
+}
+
 // Etiquetas de clasificación de ejercicios (un color sólido por grupo de categoría).
 // Colores neutros, distintos del de la marca: el color de la marca queda para botones y acciones.
 // Los text-bg-* de Bootstrap eligen solos la letra (negra o blanca) con color-contrast() al compilar,

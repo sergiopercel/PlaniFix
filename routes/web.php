@@ -28,7 +28,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/alumnos/{alumno}', [AlumnoController::class, 'show'])->name('alumnos.show');
 
     // Planificaciones: se crean desde la ficha de un alumno; cualquier entrenador puede planificar a cualquier alumno
+    Route::get('/alumnos/{alumno}/planificaciones/crear', [PlanificacionController::class, 'create'])->name('planificaciones.create');
     Route::post('/alumnos/{alumno}/planificaciones', [PlanificacionController::class, 'store'])->name('planificaciones.store');
+    Route::get('/planificaciones/{planificacion}/editar', [PlanificacionController::class, 'edit'])->name('planificaciones.edit');
     Route::put('/planificaciones/{planificacion}', [PlanificacionController::class, 'update'])->name('planificaciones.update');
 
     // Rutas solo para el administrador
