@@ -58,7 +58,7 @@
                         <div class="accordion-body">
                             <p class="small text-body-secondary">
                                 Creada el {{ $planificacion->created_at->format('d/m/Y') }}{{ $planificacion->entrenador ? " por {$planificacion->entrenador->name}" : '' }}.
-                                En cada línea, los ejercicios van rotando de una sesión a la siguiente.
+                                Cada bloque es una línea de la sesión: si tiene varios ejercicios, van rotando de una sesión a la siguiente.
                             </p>
 
                             <div class="row g-4">
@@ -66,24 +66,17 @@
                                     <div class="col-lg-6">
                                         <h4 class="h6 border-bottom pb-2">{{ $parte->etiqueta() }}</h4>
 
+                                        {{-- Sin números, como en el Excel: cada bloque es una línea de la sesión (una celda) --}}
                                         @forelse ($huecos[$parte->value] ?? [] as $hueco)
-                                            <div class="d-flex gap-2 mb-2">
-                                                <span class="text-body-secondary small text-end flex-shrink-0" style="width: 1.5rem">{{ $hueco->posicion }}</span>
-
-                                                <div class="flex-grow-1">
-                                                    @if ($hueco->tipo === TipoHueco::Texto)
-                                                        <div class="{{ $hueco->negrita ? 'fw-bold' : '' }}">{{ $hueco->texto }}</div>
-                                                        <div class="small text-body-secondary">Texto fijo en todas las sesiones</div>
-                                                    @elseif ($hueco->tipo === TipoHueco::Blanco || $hueco->ejercicios->isEmpty())
-                                                        <div class="text-body-secondary fst-italic">Línea en blanco</div>
-                                                    @else
-                                                        <ol class="mb-0 ps-3">
-                                                            @foreach ($hueco->ejercicios as $item)
-                                                                <li class="{{ $item->negrita ? 'fw-bold' : '' }}">{{ RepartoPlanificacion::textoCelda($item->ejercicio->nombre, $item->detalle) }}</li>
-                                                            @endforeach
-                                                        </ol>
-                                                    @endif
-                                                </div>
+                                            <div class="linea-sesion border-bottom py-2">
+                                                @if ($hueco->tipo === TipoHueco::Texto)
+                                                    <div class="{{ $hueco->negrita ? 'fw-bold' : '' }}">{{ $hueco->texto }}</div>
+                                                @elseif ($hueco->tipo === TipoHueco::Ejercicios)
+                                                    @foreach ($hueco->ejercicios as $item)
+                                                        <div class="{{ $item->negrita ? 'fw-bold' : '' }}">{{ RepartoPlanificacion::textoCelda($item->ejercicio->nombre, $item->detalle) }}</div>
+                                                    @endforeach
+                                                @endif
+                                                {{-- La línea en blanco (o un hueco sin ejercicios) queda vacía, con la altura de una línea --}}
                                             </div>
                                         @empty
                                             <p class="text-body-secondary fst-italic mb-0">Sin ejercicios en esta parte.</p>

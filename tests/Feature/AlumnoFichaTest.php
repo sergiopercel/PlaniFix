@@ -77,7 +77,10 @@ test('la ficha muestra las planificaciones con sus huecos y ejercicios', functio
         ->assertSee('2 sesiones por semana')
         ->assertSee('Borrador')
         ->assertSee('por Zoe')
-        ->assertSeeInOrder(['Activación', 'Circuito de movilidad', 'Parte principal', 'Sentadilla goblet. 3x10 x KB 12kg', 'Zancada inversa', 'Línea en blanco']);
+        ->assertSeeInOrder(['Activación', 'Circuito de movilidad', 'Parte principal', 'Sentadilla goblet. 3x10 x KB 12kg', 'Zancada inversa'])
+        // Como en el Excel: ni números de línea ni texto en la línea en blanco
+        ->assertDontSee('Línea en blanco')
+        ->assertDontSee('<ol', false);
 });
 
 test('una planificacion ya escrita muestra la fecha en lugar de borrador', function () {
