@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ExcelPlanificacionException;
+use App\Exceptions\KdriveException;
 use App\Http\Requests\PlanificacionRequest;
 use App\Models\Alumno;
 use App\Models\Ejercicio;
 use App\Models\Planificacion;
+use App\Services\EscrituraPlanificacion;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -64,7 +68,7 @@ class PlanificacionController extends Controller
         $planificacion = new Planificacion(['alumno_id' => $alumno->id, 'entrenador_id' => $request->user()->id]);
         $this->guardar($planificacion, $request);
 
-        return redirect()->route('alumnos.show', $alumno)->with('success', 'Planificación guardada como borrador.');
+        return $this->trasGuardar($request, $planificacion);
     }
 
     /**
@@ -80,7 +84,67 @@ class PlanificacionController extends Controller
 
         $this->guardar($planificacion, $request);
 
-        return redirect()->route('alumnos.show', $alumno)->with('success', 'Planificación guardada como borrador.');
+        return $this->trasGuardar($request, $planificacion);
+    }
+
+    /**
+     * Tras guardar el borrador: a la vista previa si se pulsó "Guardar y ver vista previa", o a la ficha del alumno.
+     */
+    private function trasGuardar(PlanificacionRequest $request, Planificacion $planificacion): RedirectResponse
+    {
+        $destino = $request->input('despues') === 'vista-previa'
+            ? redirect()->route('planificaciones.vista-previa', $planificacion)
+            : redirect()->route('alumnos.show', $planificacion->alumno_id);
+
+        return $destino->with('success', 'Planificación guardada como borrador.');
+    }
+
+    /**
+     * Vista previa: descarga el Excel del alumno (solo lo lee) y muestra cómo quedará cada sesión,
+     * resaltando las celdas que ya tienen otro contenido.
+     */
+    public function vistaPrevia(Planificacion $planificacion, EscrituraPlanificacion $escritura): View|RedirectResponse
+    {
+        $alumno = $planificacion->alumno;
+
+        if ($aviso = $this->motivoParaNoPlanificar($alumno, $planificacion)) {
+            return redirect()->route('alumnos.show', $alumno)->with('error', $aviso);
+        }
+
+        try {
+            $vista = $escritura->vistaPrevia($planificacion);
+        } catch (KdriveException|ExcelPlanificacionException $e) {
+            return redirect()->route('alumnos.show', $alumno)->with('error', $e->getMessage());
+        }
+
+        return view('planificaciones.vista-previa', ['alumno' => $alumno, 'planificacion' => $planificacion, ...$vista]);
+    }
+
+    /**
+     * Escribe la planificación en el Excel del alumno en kDrive (como una nueva versión del archivo).
+     */
+    public function escribir(Request $request, Planificacion $planificacion, EscrituraPlanificacion $escritura): RedirectResponse
+    {
+        $alumno = $planificacion->alumno;
+
+        if ($aviso = $this->motivoParaNoPlanificar($alumno, $planificacion)) {
+            return redirect()->route('alumnos.show', $alumno)->with('error', $aviso);
+        }
+
+        $datos = $request->validate([
+            'modificado' => ['required', 'integer'],   // fecha del Excel que vio el entrenador en la vista previa
+            'sustituir' => ['sometimes', 'accepted'],
+        ]);
+
+        try {
+            $escritura->escribir($planificacion, (int) $datos['modificado'], isset($datos['sustituir']));
+        } catch (KdriveException|ExcelPlanificacionException $e) {
+            // Se vuelve a la vista previa, que se calcula de nuevo con el estado actual del Excel
+            return redirect()->route('planificaciones.vista-previa', $planificacion)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('alumnos.show', $alumno)
+            ->with('success', "Planificación escrita en el Excel de {$alumno->nombre} (semanas {$planificacion->semana_inicio} a {$planificacion->semanaFin()}).");
     }
 
     /**

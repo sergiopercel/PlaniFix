@@ -33,6 +33,11 @@ class KdriveException extends RuntimeException
         return new self($mensaje, $estado);
     }
 
+    public static function alumnoSinCarpeta(): self
+    {
+        return new self('El alumno no tiene una carpeta de kDrive asociada: sincroniza los alumnos.');
+    }
+
     public static function sinExcel(): self
     {
         return new self('No hay ningún Excel (.xlsx) en la carpeta del alumno en kDrive.');

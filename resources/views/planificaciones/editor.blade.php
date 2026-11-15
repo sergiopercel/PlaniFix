@@ -1,11 +1,15 @@
 @use('App\Models\Planificacion')
-@use('Illuminate\Support\Js')
 
 @php
     $editando = $planificacion->exists;
 
-    // Si la validación del servidor falló, se recupera lo que el entrenador había escrito (para no perder su trabajo)
-    $huecosIniciales = old('huecos') ? (json_decode(old('huecos'), true) ?? $huecos) : $huecos;
+    $datosEditor = [
+        'catalogo' => $catalogo,
+        // Si la validación del servidor falló, se recupera lo que el entrenador había escrito (para no perder su trabajo)
+        'huecos' => old('huecos') ? (json_decode(old('huecos'), true) ?? $huecos) : $huecos,
+        'ultimaSemana' => Planificacion::ULTIMA_SEMANA,
+        'lineasPorSesion' => Planificacion::LINEAS_POR_SESION,
+    ];
 @endphp
 
 <x-app-layout>
@@ -103,9 +107,13 @@
 
         <div class="alert alert-danger mt-3 mb-0" id="aviso-envio" role="alert" hidden></div>
 
-        <div class="d-flex justify-content-end align-items-center gap-2 mt-3">
+        {{-- Qué hacer tras guardar. Lo rellena el JavaScript con el botón pulsado (un botón desactivado no envía su valor) --}}
+        <input type="hidden" name="despues" id="campo-despues">
+
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-3">
             <a href="{{ route('alumnos.show', $alumno) }}" class="btn btn-outline-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-primary">Guardar borrador</button>
+            <button type="submit" class="btn btn-outline-primary" value="">Guardar borrador</button>
+            <button type="submit" class="btn btn-primary" value="vista-previa">Guardar y ver vista previa →</button>
         </div>
     </form>
 
@@ -113,14 +121,8 @@
         <div class="alert alert-warning mt-3">El editor de planificaciones necesita JavaScript activado en el navegador.</div>
     </noscript>
 
-    {{-- Datos para el JavaScript del editor. Js::from() los escribe como JSON seguro (sin riesgo de inyectar HTML). --}}
-    <script>
-        window.editorPlanificacion = {{ Js::from([
-            'catalogo' => $catalogo,
-            'huecos' => $huecosIniciales,
-            'ultimaSemana' => Planificacion::ULTIMA_SEMANA,
-            'lineasPorSesion' => Planificacion::LINEAS_POR_SESION,
-        ]) }};
-    </script>
+    {{-- Datos para el JavaScript del editor, en un bloque JSON que el script lee al arrancar.
+         @json escapa <, >, & y las comillas, así que un nombre de ejercicio no puede "romper" la página ni inyectar HTML. --}}
+    <script type="application/json" id="datos-editor">@json($datosEditor)</script>
     @vite('resources/js/editor-planificacion.js')
 </x-app-layout>

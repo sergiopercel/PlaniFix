@@ -248,6 +248,30 @@ test('si falta una semana o la sesion no cabe no escribe nada', function (Sesion
     'sesion 6' => [fn () => new SesionPlanificada(1, 6, [], [])],
 ]);
 
+test('marca la pestaña de la siguiente planificacion y quita su marca anterior', function () {
+    $color = fn (string $hoja) => hojaDe($this->ruta, $hoja)->getTabColor()->getARGB();
+
+    // Un entrenador ha coloreado a mano la pestaña de la semana 1 con otro color
+    $libro = IOFactory::load($this->ruta);
+    $libro->getSheetByName('Semana 1')->getTabColor()->setARGB('FF00B050');
+    IOFactory::createWriter($libro, 'Xlsx')->save($this->ruta);
+
+    $excel = new ExcelPlanificacion($this->ruta);
+    $excel->marcarSiguientePlanificacion(2);
+    $excel->guardar();
+
+    expect($color('Semana 2'))->toBe(ExcelPlanificacion::COLOR_MARCA);
+
+    // Al replanificar, la marca pasa a otra semana; la pestaña coloreada a mano no se toca
+    $excel = new ExcelPlanificacion($this->ruta);
+    $excel->marcarSiguientePlanificacion(47);
+    $excel->guardar();
+
+    expect($color('Semana 47 '))->toBe(ExcelPlanificacion::COLOR_MARCA)
+        ->and($color('Semana 2'))->not->toBe(ExcelPlanificacion::COLOR_MARCA)
+        ->and($color('Semana 1'))->toBe('FF00B050');
+});
+
 test('despues de leer el archivo se puede volver a escribir en el', function () {
     // Leer deja el archivo abierto; en Windows un archivo abierto no se puede sobrescribir
     $lectura = new ExcelPlanificacion($this->ruta);

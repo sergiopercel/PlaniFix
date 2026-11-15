@@ -32,6 +32,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/alumnos/{alumno}/planificaciones', [PlanificacionController::class, 'store'])->name('planificaciones.store');
     Route::get('/planificaciones/{planificacion}/editar', [PlanificacionController::class, 'edit'])->name('planificaciones.edit');
     Route::put('/planificaciones/{planificacion}', [PlanificacionController::class, 'update'])->name('planificaciones.update');
+    // Llevar la planificación al Excel del alumno en kDrive: primero se revisa (solo lectura) y después se escribe
+    Route::get('/planificaciones/{planificacion}/vista-previa', [PlanificacionController::class, 'vistaPrevia'])->name('planificaciones.vista-previa');
+    Route::post('/planificaciones/{planificacion}/escribir', [PlanificacionController::class, 'escribir'])->name('planificaciones.escribir');
 
     // Rutas solo para el administrador
     Route::middleware('can:administrar')->group(function () {

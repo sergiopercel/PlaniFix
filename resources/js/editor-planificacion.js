@@ -8,7 +8,8 @@
 // El estado vive en este script y, al enviar el formulario, viaja al servidor como JSON en el campo oculto "huecos".
 // El servidor vuelve a validarlo todo (PlanificacionRequest): lo que se comprueba aquí es solo por comodidad.
 
-const datos = window.editorPlanificacion;
+// Los datos llegan en un bloque <script type="application/json"> de la página (catálogo, huecos guardados y límites)
+const datos = JSON.parse(document.getElementById('datos-editor')?.textContent ?? 'null');
 const formulario = document.getElementById('editor');
 
 if (datos && formulario) {
@@ -472,10 +473,13 @@ function iniciar() {
         }
 
         $('#campo-huecos').value = JSON.stringify(paraEnviar());
+        // e.submitter es el botón pulsado: "Guardar borrador" o "Guardar y ver vista previa"
+        $('#campo-despues').value = e.submitter?.value ?? '';
         hayCambios = false;
-        const boton = $('button[type="submit"]', formulario);
-        boton.disabled = true;
-        boton.textContent = 'Guardando...';
+        $$('button[type="submit"]', formulario).forEach((boton) => { boton.disabled = true; });
+        if (e.submitter) {
+            e.submitter.textContent = 'Guardando...';
+        }
     });
 
     // Aviso del navegador al salir de la página con cambios sin guardar

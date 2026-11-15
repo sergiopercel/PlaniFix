@@ -12,16 +12,12 @@ beforeEach(function () {
     $this->sentadilla = Ejercicio::create(['nombre' => 'Sentadilla goblet']);
 });
 
-/**
- * Datos que la página entrega al JavaScript del editor (window.editorPlanificacion).
- * Js::from() los escribe como JSON.parse('...'): un JSON guardado dentro de una cadena de JavaScript,
- * así que se decodifica dos veces (primero la cadena y después el JSON).
- */
+/** Datos que la página entrega al JavaScript del editor en el bloque JSON "datos-editor". */
 function datosDelEditor($respuesta): array
 {
-    preg_match("/window\.editorPlanificacion = JSON\.parse\('(.*)'\);/", $respuesta->getContent(), $coincidencia);
+    preg_match('#<script type="application/json" id="datos-editor">(.*?)</script>#s', $respuesta->getContent(), $coincidencia);
 
-    return json_decode(json_decode('"'.$coincidencia[1].'"'), true);
+    return json_decode($coincidencia[1], true);
 }
 
 // --- Nueva planificación ---

@@ -63,7 +63,10 @@
                         <div class="accordion-body">
                             {{-- Solo se edita la última planificación; las anteriores son de consulta --}}
                             @if ($loop->first && $alumno->activo)
-                                <a href="{{ route('planificaciones.edit', $planificacion) }}" class="btn btn-sm btn-outline-primary float-end ms-3">Editar</a>
+                                <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+                                    <a href="{{ route('planificaciones.edit', $planificacion) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    <a href="{{ route('planificaciones.vista-previa', $planificacion) }}" class="btn btn-sm btn-primary">Vista previa y escribir en el Excel</a>
+                                </div>
                             @endif
 
                             <p class="small text-body-secondary">

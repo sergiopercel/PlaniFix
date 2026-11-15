@@ -35,6 +35,9 @@ class ExcelPlanificacion
         'principal' => ['texto' => 'E', 'ancho' => 'G'],
     ];
 
+    /** Color (ámbar, en formato ARGB) de la pestaña de la semana en la que toca volver a planificar. */
+    public const COLOR_MARCA = 'FFFFC000';
+
     private const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 
     private const NS_RELACIONES = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -174,6 +177,53 @@ class ExcelPlanificacion
             foreach ($porParte as $parte => $ancho) {
                 $this->ensanchar($ruta, self::COLUMNAS[$parte]['texto'], self::COLUMNAS[$parte]['ancho'], $ancho);
             }
+        }
+    }
+
+    /**
+     * Marca con un color la pestaña de la semana en la que tocará hacer la siguiente planificación, y quita esa
+     * marca de las demás semanas (por si se ha replanificado). Solo se quitan las marcas puestas por PlaniFix
+     * (las de su color): si un entrenador ha coloreado otra pestaña a mano, no se toca.
+     *
+     * @throws ExcelPlanificacionException
+     */
+    public function marcarSiguientePlanificacion(int $semana): void
+    {
+        $this->rutaDeLaSemana($semana);
+
+        foreach ($this->hojas as $numero => $ruta) {
+            $documento = $this->hoja($ruta);
+            $propiedades = $documento->getElementsByTagNameNS(self::NS, 'sheetPr')->item(0);
+            $color = $propiedades?->getElementsByTagNameNS(self::NS, 'tabColor')->item(0);
+            $marcada = $color?->getAttribute('rgb') === self::COLOR_MARCA;
+
+            if ($numero !== $semana) {
+                if ($marcada) {
+                    $propiedades->removeChild($color);
+                    $this->modificadas[$ruta] = true;
+                }
+
+                continue;
+            }
+
+            if ($marcada) {
+                continue;
+            }
+
+            // <sheetPr> es el primer elemento de la hoja y <tabColor> el primero de <sheetPr>
+            if (! $propiedades) {
+                $propiedades = $documento->createElementNS(self::NS, 'sheetPr');
+                $documento->documentElement->insertBefore($propiedades, $documento->documentElement->firstChild);
+            }
+            if (! $color) {
+                $color = $documento->createElementNS(self::NS, 'tabColor');
+                $propiedades->insertBefore($color, $propiedades->firstChild);
+            }
+            foreach (['theme', 'indexed', 'tint', 'auto'] as $atributo) {
+                $color->removeAttribute($atributo);   // un color anterior definido de otra forma
+            }
+            $color->setAttribute('rgb', self::COLOR_MARCA);
+            $this->modificadas[$ruta] = true;
         }
     }
 
