@@ -3,6 +3,7 @@
 use App\Http\Controllers\AlumnoController;
 use App\Http\Controllers\EjercicioController;
 use App\Http\Controllers\EntrenadorController;
+use App\Http\Controllers\PlanificacionController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/alumnos', [AlumnoController::class, 'index'])->name('alumnos.index');
     Route::post('/alumnos/sincronizar', [AlumnoController::class, 'sincronizar'])->name('alumnos.sincronizar');
     Route::get('/alumnos/{alumno}', [AlumnoController::class, 'show'])->name('alumnos.show');
+
+    // Planificaciones: se crean desde la ficha de un alumno; cualquier entrenador puede planificar a cualquier alumno
+    Route::post('/alumnos/{alumno}/planificaciones', [PlanificacionController::class, 'store'])->name('planificaciones.store');
+    Route::put('/planificaciones/{planificacion}', [PlanificacionController::class, 'update'])->name('planificaciones.update');
 
     // Rutas solo para el administrador
     Route::middleware('can:administrar')->group(function () {

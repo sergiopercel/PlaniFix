@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Planificacion extends Model
 {
+    // Límites que impone el Excel de planificación de cada alumno.
+    public const ULTIMA_SEMANA = 58;          // hojas "Semana 1" a "Semana 58"
+
+    public const MAX_SESIONES_SEMANA = 5;     // bloques de sesión en cada hoja de semana
+
+    public const LINEAS_POR_SESION = 21;      // filas de cada bloque (por parte: activación y principal)
+
     // Laravel pluraliza en inglés ("planificacions"): se indica el nombre de la tabla.
     protected $table = 'planificaciones';
 
