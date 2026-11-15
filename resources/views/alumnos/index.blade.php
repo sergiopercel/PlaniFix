@@ -44,11 +44,12 @@
                     @if ($entrenador->alumnos->isEmpty())
                         <div class="card-body text-body-secondary fst-italic">No hay alumnos en esta lista.</div>
                     @else
-                        <ul class="list-group list-group-flush">
+                        {{-- Cada alumno enlaza a su ficha (toda la fila es pulsable: cómodo en tablet) --}}
+                        <div class="list-group list-group-flush">
                             @foreach ($entrenador->alumnos as $alumno)
-                                <li class="list-group-item">{{ $alumno->nombre }}</li>
+                                <a href="{{ route('alumnos.show', $alumno) }}" class="list-group-item list-group-item-action">{{ $alumno->nombre }}</a>
                             @endforeach
-                        </ul>
+                        </div>
                     @endif
                 </div>
             </div>
@@ -64,11 +65,11 @@
                     <div class="card-body small">
                         Están en carpetas de kDrive que aún no se han vinculado a ningún entrenador de la aplicación.
                     </div>
-                    <ul class="list-group list-group-flush">
+                    <div class="list-group list-group-flush">
                         @foreach ($sinEntrenador as $alumno)
-                            <li class="list-group-item">{{ $alumno->nombre }}</li>
+                            <a href="{{ route('alumnos.show', $alumno) }}" class="list-group-item list-group-item-action">{{ $alumno->nombre }}</a>
                         @endforeach
-                    </ul>
+                    </div>
                 </div>
             </div>
         @endif

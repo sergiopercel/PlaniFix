@@ -24,6 +24,7 @@ Route::middleware('auth')->group(function () {
     // Rutas de Alumnos (los datos vienen de kDrive: no se crean ni editan desde la app)
     Route::get('/alumnos', [AlumnoController::class, 'index'])->name('alumnos.index');
     Route::post('/alumnos/sincronizar', [AlumnoController::class, 'sincronizar'])->name('alumnos.sincronizar');
+    Route::get('/alumnos/{alumno}', [AlumnoController::class, 'show'])->name('alumnos.show');
 
     // Rutas solo para el administrador
     Route::middleware('can:administrar')->group(function () {
