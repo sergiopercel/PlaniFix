@@ -24,7 +24,9 @@ function iniciar() {
     const normalizar = (texto) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
     const escapar = (texto) => String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    const CATALOGO = datos.catalogo.map((e) => ({ id: e.id, nombre: e.nombre, clave: normalizar(e.nombre) }));
+    // Los desactivados solo sirven para mostrar el nombre en las líneas que ya los tenían: el buscador usa ACTIVOS
+    const CATALOGO = datos.catalogo.map((e) => ({ id: e.id, nombre: e.nombre, activo: e.activo, clave: normalizar(e.nombre) }));
+    const ACTIVOS = CATALOGO.filter((e) => e.activo);
     const POR_ID = new Map(CATALOGO.map((e) => [e.id, e]));
     const LIMITE_LINEAS = datos.lineasPorSesion;
     const MAX_SUGERENCIAS = 8;
@@ -153,6 +155,7 @@ function iniciar() {
                 <input type="text" class="form-control" data-ejercicio autocomplete="off" placeholder="Escribe para buscar en el catálogo" value="${escapar(item.nombre)}" aria-label="Ejercicio" role="combobox" aria-expanded="false" aria-autocomplete="list">
                 <div class="sugerencias list-group shadow" role="listbox" hidden></div>
                 <div class="invalid-feedback d-block small" data-error hidden>No está en el catálogo: elige uno de la lista.</div>
+                <div class="form-text" data-desactivado hidden><span class="badge text-bg-secondary">Desactivado</span> en el catálogo: se mantiene en esta planificación.</div>
             </div>
             <input type="text" class="form-control flex-grow-1 campo-detalle" data-detalle maxlength="500" placeholder="Series, repeticiones e indicaciones" value="${escapar(item.detalle)}" aria-label="Series, repeticiones e indicaciones">
             <input type="checkbox" class="btn-check" id="negrita-${hueco.id}-${i}" data-negrita ${item.negrita ? 'checked' : ''} autocomplete="off">
@@ -166,6 +169,7 @@ function iniciar() {
         const fuera = item.nombre.trim() !== '' && item.ejercicio_id === null;
         $('[data-ejercicio]', fila).classList.toggle('is-invalid', fuera);
         $('[data-error]', fila).hidden = ! fuera;
+        $('[data-desactivado]', fila).hidden = POR_ID.get(item.ejercicio_id)?.activo !== false;
     }
 
     function actualizarInfo(div, hueco) {
@@ -198,7 +202,7 @@ function iniciar() {
             return [];
         }
         const clave = palabras.join(' ');
-        const coinciden = CATALOGO.filter((e) => palabras.every((p) => e.clave.includes(p)));
+        const coinciden = ACTIVOS.filter((e) => palabras.every((p) => e.clave.includes(p)));
         // Primero los que empiezan por lo escrito
         return [...coinciden.filter((e) => e.clave.startsWith(clave)), ...coinciden.filter((e) => ! e.clave.startsWith(clave))]
             .slice(0, MAX_SUGERENCIAS);
@@ -251,7 +255,7 @@ function iniciar() {
         } else if (e.target.matches('[data-ejercicio]')) {
             item.nombre = e.target.value;
             // Si lo escrito coincide con un ejercicio (sin contar tildes ni mayúsculas), ya vale sin elegirlo de la lista
-            item.ejercicio_id = CATALOGO.find((c) => c.clave === normalizar(e.target.value))?.id ?? null;
+            item.ejercicio_id = ACTIVOS.find((c) => c.clave === normalizar(e.target.value))?.id ?? null;
             $('[data-ejercicio]', fila).classList.remove('is-invalid');
             $('[data-error]', fila).hidden = true;
             mostrarSugerencias(e.target);

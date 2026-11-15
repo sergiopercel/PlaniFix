@@ -39,6 +39,9 @@ Route::middleware('auth')->group(function () {
     // Rutas solo para el administrador
     Route::middleware('can:administrar')->group(function () {
         Route::resource('ejercicios', EjercicioController::class)->except(['index', 'show']);
+        // Un ejercicio usado en planificaciones no se borra: se desactiva (deja de salir en el buscador del editor)
+        Route::patch('/ejercicios/{ejercicio}/desactivar', [EjercicioController::class, 'desactivar'])->name('ejercicios.desactivar');
+        Route::patch('/ejercicios/{ejercicio}/reactivar', [EjercicioController::class, 'reactivar'])->name('ejercicios.reactivar');
 
         Route::resource('entrenadores', EntrenadorController::class)
             ->except('show')

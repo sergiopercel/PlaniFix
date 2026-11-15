@@ -62,6 +62,26 @@ test('el editor recibe el catalogo de ejercicios y los limites del excel', funct
         ->and($datos['lineasPorSesion'])->toBe(21);
 });
 
+test('el catalogo del editor marca los ejercicios desactivados', function () {
+    // Van también los desactivados para ver su nombre en las líneas que ya los tienen; el buscador solo propone los activos.
+    Ejercicio::create(['nombre' => 'Rotación torácica', 'activo' => false]);
+
+    $datos = datosDelEditor($this->actingAs($this->ana)->get(route('planificaciones.create', $this->lucia)));
+
+    expect(array_column($datos['catalogo'], 'activo', 'nombre'))->toBe(['Rotación torácica' => false, 'Sentadilla goblet' => true]);
+});
+
+test('se puede guardar una planificacion que conserva un ejercicio desactivado', function () {
+    $this->sentadilla->update(['activo' => false]);
+    $huecos = json_encode(['principal' => [['tipo' => 'ejercicios', 'ejercicios' => [['ejercicio_id' => $this->sentadilla->id, 'detalle' => '3x10', 'negrita' => false]]]]]);
+
+    $this->actingAs($this->ana)
+        ->post(route('planificaciones.store', $this->lucia), ['semana_inicio' => 8, 'num_semanas' => 6, 'sesiones_por_semana' => 2, 'huecos' => $huecos])
+        ->assertSessionHasNoErrors();
+
+    expect($this->lucia->planificaciones()->first()->huecos->first()->ejercicios->first()->ejercicio_id)->toBe($this->sentadilla->id);
+});
+
 test('no se abre el editor para un alumno archivado', function () {
     $this->lucia->update(['activo' => false]);
 

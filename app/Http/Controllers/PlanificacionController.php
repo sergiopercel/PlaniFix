@@ -185,8 +185,9 @@ class PlanificacionController extends Controller
             'planificacion' => $planificacion,
             'anterior' => $anterior,
             'huecos' => $huecos,
-            // Catálogo completo (id y nombre): el buscador del editor filtra en el navegador, sin peticiones
-            'catalogo' => Ejercicio::orderBy('nombre')->get(['id', 'nombre']),
+            // Catálogo completo: el buscador del editor filtra en el navegador, sin peticiones.
+            // También van los desactivados: el buscador no los propone, pero se ven en las líneas que ya los tienen.
+            'catalogo' => Ejercicio::orderBy('nombre')->get(['id', 'nombre', 'activo']),
         ]);
     }
 
