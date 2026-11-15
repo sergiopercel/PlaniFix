@@ -223,7 +223,8 @@ test('ensancha la columna para el texto mas largo y nunca la estrecha', function
 
     $hoja = hojaDe($this->ruta, 'Semana 2');
     $anchoCombinada = array_sum(array_map(fn ($c) => $hoja->getColumnDimension($c)->getWidth() > 0 ? $hoja->getColumnDimension($c)->getWidth() : 8.43, ['A', 'B', 'C', 'D']));
-    expect($anchoCombinada)->toBeGreaterThanOrEqual(mb_strlen($largo));
+    // La plantilla usa Poppins, más ancha que la fuente con la que Excel mide las columnas: un 25 % más por letra
+    expect($anchoCombinada)->toBeGreaterThanOrEqual(mb_strlen($largo) * 1.25);
 
     // Una escritura posterior con textos cortos no la estrecha
     $anchoD = $hoja->getColumnDimension('D')->getWidth();

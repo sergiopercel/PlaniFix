@@ -46,6 +46,13 @@ class ExcelPlanificacion
 
     private const ANCHO_MAXIMO = 255;   // límite de Excel
 
+    /**
+     * Excel mide el ancho de columna en caracteres de la fuente Normal del libro (en la plantilla, Calibri 11),
+     * pero las celdas de las sesiones están en Poppins 11, bastante más ancha: cada letra ocupa en torno a un
+     * 20-25 % más. Se usa un factor algo generoso: es mejor que sobre un poco de ancho a que se corte el texto.
+     */
+    private const FACTOR_FUENTE = 1.25;
+
     private ZipArchive $zip;
 
     private bool $abierto = false;
@@ -588,7 +595,7 @@ class ExcelPlanificacion
     private function anchoNecesario(LineaSesion $linea): float
     {
         // La negrita ocupa algo más; +2 de margen para los bordes de la celda
-        return $linea->esBlanca() ? 0 : mb_strlen($linea->texto) * ($linea->negrita ? 1.15 : 1.0) + 2;
+        return $linea->esBlanca() ? 0 : mb_strlen($linea->texto) * self::FACTOR_FUENTE * ($linea->negrita ? 1.15 : 1.0) + 2;
     }
 
     /**
