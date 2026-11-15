@@ -41,6 +41,10 @@ return [
         'drive_id' => env('KDRIVE_ID'),
         'root_folder_id' => env('KDRIVE_ALUMNOS_FOLDER_ID'),
 
+        // Salvaguarda para el desarrollo: si se indica la carpeta de un entrenador de pruebas, la aplicación
+        // solo escribe en los Excel de los alumnos de esa carpeta. Vacía = se puede escribir en cualquiera.
+        'carpeta_pruebas' => env('KDRIVE_CARPETA_PRUEBAS'),
+
         // Solo las carpetas de la raíz cuyo nombre contiene este texto son de entrenadores
         // (así se ignoran otras como "BIBLIOGRAFÍA").
         'marca_carpeta_entrenador' => 'SESIONES',

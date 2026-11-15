@@ -24,12 +24,30 @@ class KdriveException extends RuntimeException
     {
         $mensaje = match ($estado) {
             401 => 'kDrive ha rechazado el token de acceso: revisa KDRIVE_API_TOKEN en el archivo .env.',
-            403 => 'El token de kDrive no tiene permiso para leer esta carpeta.',
-            404 => 'No se encuentra el drive o la carpeta en kDrive: revisa KDRIVE_ID y KDRIVE_ALUMNOS_FOLDER_ID.',
+            403 => 'El token de kDrive no tiene permiso para hacer esta operación.',
+            404 => 'No se encuentra el drive, la carpeta o el archivo en kDrive: revisa KDRIVE_ID y KDRIVE_ALUMNOS_FOLDER_ID.',
             429 => 'Se han hecho demasiadas peticiones a kDrive. Espera un momento e inténtalo de nuevo.',
             default => "kDrive ha respondido con un error ({$estado}). Inténtalo de nuevo más tarde.",
         };
 
         return new self($mensaje, $estado);
+    }
+
+    public static function sinExcel(): self
+    {
+        return new self('No hay ningún Excel (.xlsx) en la carpeta del alumno en kDrive.');
+    }
+
+    /**
+     * @param  list<string>  $nombres
+     */
+    public static function variosExcel(array $nombres): self
+    {
+        return new self('Hay varios Excel en la carpeta del alumno en kDrive ('.implode(', ', $nombres).'): deja solo el de planificación.');
+    }
+
+    public static function escrituraFueraDePruebas(): self
+    {
+        return new self('La aplicación está configurada para escribir solo en la carpeta de pruebas de kDrive (KDRIVE_CARPETA_PRUEBAS) y este alumno no está en ella.');
     }
 }
