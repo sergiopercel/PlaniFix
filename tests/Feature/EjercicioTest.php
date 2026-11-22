@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\Alumno;
 use App\Models\Categoria;
 use App\Models\Ejercicio;
+use App\Models\Planificacion;
 use App\Models\User;
 use Database\Seeders\CategoriaSeeder;
 
@@ -175,6 +177,89 @@ test('el listado se pagina de 50 en 50 y conserva los filtros al cambiar de pagi
     expect($respuesta->viewData('ejercicios')->count())->toBe(50)
         ->and($respuesta->viewData('ejercicios')->total())->toBe(60);
     $respuesta->assertSee('buscar=plank&amp;page=2', false);
+});
+
+// --- Desactivar y eliminar ---
+
+/** Pone el ejercicio en la lista de una planificación (como si un entrenador ya lo hubiera usado). */
+function usarEnPlanificacion(Ejercicio $ejercicio): void
+{
+    $alumno = Alumno::create(['nombre' => 'Lucía Martín', 'kdrive_folder_id' => '100']);
+    $planificacion = Planificacion::create(['alumno_id' => $alumno->id, 'semana_inicio' => 8, 'sesiones_por_semana' => 2]);
+    $hueco = $planificacion->huecos()->create(['parte' => 'principal', 'posicion' => 1, 'tipo' => 'ejercicios']);
+    $hueco->ejercicios()->create(['orden' => 1, 'ejercicio_id' => $ejercicio->id]);
+}
+
+test('un ejercicio nuevo esta activo', function () {
+    expect(Ejercicio::create(['nombre' => 'Bird-dog'])->activo)->toBeTrue();
+});
+
+test('el administrador elimina un ejercicio que no se ha usado', function () {
+    $this->actingAs($this->admin)->from('/ejercicios')->delete("/ejercicios/{$this->ejercicio->id}")
+        ->assertRedirect('/ejercicios')
+        ->assertSessionHas('success');
+
+    expect(Ejercicio::count())->toBe(0);
+});
+
+test('un ejercicio usado en una planificacion no se elimina y se avisa de que se puede desactivar', function () {
+    usarEnPlanificacion($this->ejercicio);
+
+    $this->actingAs($this->admin)->from('/ejercicios')->delete("/ejercicios/{$this->ejercicio->id}")
+        ->assertRedirect('/ejercicios')
+        ->assertSessionHas('error', '«Sentadilla goblet» se usa en alguna planificación y no se puede eliminar. Puedes desactivarlo.');
+
+    expect(Ejercicio::count())->toBe(1);
+});
+
+test('el boton eliminar solo aparece si el ejercicio no se ha usado', function () {
+    usarEnPlanificacion($this->ejercicio);
+    $sinUsar = Ejercicio::create(['nombre' => 'Bird-dog']);
+
+    // Con las comillas: la URL de eliminar es el principio de las de editar y desactivar
+    $this->actingAs($this->admin)->get('/ejercicios')
+        ->assertSee('action="'.route('ejercicios.destroy', $sinUsar).'"', false)
+        ->assertDontSee('action="'.route('ejercicios.destroy', $this->ejercicio).'"', false)
+        ->assertSee('action="'.route('ejercicios.desactivar', $this->ejercicio).'"', false);
+});
+
+test('el administrador desactiva y reactiva un ejercicio', function () {
+    $this->actingAs($this->admin)->from('/ejercicios')->patch("/ejercicios/{$this->ejercicio->id}/desactivar")
+        ->assertRedirect('/ejercicios')
+        ->assertSessionHas('success');
+    expect($this->ejercicio->fresh()->activo)->toBeFalse();
+
+    $this->actingAs($this->admin)->from('/ejercicios?estado=desactivados')->patch("/ejercicios/{$this->ejercicio->id}/reactivar")
+        ->assertRedirect('/ejercicios?estado=desactivados');
+    expect($this->ejercicio->fresh()->activo)->toBeTrue();
+});
+
+test('un entrenador no puede desactivar ni reactivar ejercicios', function () {
+    $this->actingAs($this->entrenador)->get('/ejercicios')->assertDontSee('Desactivar');
+    $this->actingAs($this->entrenador)->patch("/ejercicios/{$this->ejercicio->id}/desactivar")->assertForbidden();
+
+    $this->ejercicio->update(['activo' => false]);
+    $this->actingAs($this->entrenador)->patch("/ejercicios/{$this->ejercicio->id}/reactivar")->assertForbidden();
+
+    expect($this->ejercicio->fresh()->activo)->toBeFalse();
+});
+
+test('el catalogo muestra los activos y el filtro de estado los desactivados', function () {
+    Ejercicio::create(['nombre' => 'Bird-dog', 'activo' => false]);
+
+    $this->actingAs($this->entrenador)->get('/ejercicios')
+        ->assertSee('Sentadilla goblet')
+        ->assertDontSee('Bird-dog');
+
+    $this->actingAs($this->admin)->get('/ejercicios?estado=desactivados')
+        ->assertSee('Bird-dog')
+        ->assertSee('Reactivar')
+        ->assertDontSee('Sentadilla goblet');
+});
+
+test('si no hay desactivados se dice asi', function () {
+    $this->actingAs($this->entrenador)->get('/ejercicios?estado=desactivados')
+        ->assertSee('No hay ejercicios desactivados.');
 });
 
 // --- Búsqueda en directo (fetch) ---

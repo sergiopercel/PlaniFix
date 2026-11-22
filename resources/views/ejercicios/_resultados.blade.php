@@ -4,7 +4,13 @@
 <div class="card shadow-sm">
     @if ($ejercicios->isEmpty())
         <div class="card-body text-center text-body-secondary">
-            {{ array_filter($filtros) !== [] ? 'No hay ejercicios que coincidan con la búsqueda.' : 'No hay ejercicios registrados en el catálogo aún.' }}
+            @if (array_filter($filtros) === [])
+                No hay ejercicios registrados en el catálogo aún.
+            @elseif (array_keys(array_filter($filtros)) === ['estado'])
+                No hay ejercicios desactivados.
+            @else
+                No hay ejercicios que coincidan con la búsqueda.
+            @endif
         </div>
     @else
         <div class="table-responsive">
@@ -43,11 +49,28 @@
                                 <td class="text-end text-nowrap">
                                     <a href="{{ route('ejercicios.edit', $ejercicio) }}" class="btn btn-sm btn-outline-primary">Editar</a>
 
-                                    <form action="{{ route('ejercicios.destroy', $ejercicio) }}" method="POST" class="d-inline" onsubmit="return confirm(@js("¿Seguro que quieres eliminar «{$ejercicio->nombre}» del catálogo?"));">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
-                                    </form>
+                                    @if ($ejercicio->activo)
+                                        <form action="{{ route('ejercicios.desactivar', $ejercicio) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Deja de aparecer al buscar en el editor">Desactivar</button>
+                                        </form>
+                                    @else
+                                        <form action="{{ route('ejercicios.reactivar', $ejercicio) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Reactivar</button>
+                                        </form>
+                                    @endif
+
+                                    {{-- Solo si no está en ninguna planificación (p. ej. creado por error); si no, se desactiva --}}
+                                    @unless ($ejercicio->usos_exists)
+                                        <form action="{{ route('ejercicios.destroy', $ejercicio) }}" method="POST" class="d-inline" onsubmit="return confirm(@js("¿Seguro que quieres eliminar «{$ejercicio->nombre}» del catálogo?"));">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                        </form>
+                                    @endunless
                                 </td>
                             @endcan
                         </tr>

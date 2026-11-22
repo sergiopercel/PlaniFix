@@ -21,6 +21,7 @@ class EjercicioController extends Controller
 
     /**
      * Listado con búsqueda por nombre y filtro por categoría y/o tipo de trabajo.
+     * Por defecto solo los activos; con estado=desactivados, solo los desactivados (para poder reactivarlos).
      * Si la petición viene de la búsqueda en directo (fetch), se devuelve solo la tabla de resultados.
      */
     public function index(Request $request): View|Response
@@ -29,12 +30,16 @@ class EjercicioController extends Controller
             'buscar' => ['nullable', 'string', 'max:100'],
             'categoria' => ['nullable', 'integer', 'exists:categorias,id'],
             'tipo' => ['nullable', Rule::enum(TipoTrabajo::class)],
+            'estado' => ['nullable', Rule::in(['desactivados'])],
         ]);
 
         $categoria = $filtros['categoria'] ?? null;
         $tipo = $filtros['tipo'] ?? null;
 
         $ejercicios = Ejercicio::query()
+            ->where('activo', ($filtros['estado'] ?? null) !== 'desactivados')
+            // usos_exists: si se usa en alguna planificación (entonces no se ofrece eliminarlo)
+            ->withExists('usos')
             // En MySQL/MariaDB un ENUM se ordena por su posición en la definición (región, movimiento, otros).
             ->with(['categorias' => fn ($query) => $query->orderBy('grupo')->orderBy('orden')])
             ->when($filtros['buscar'] ?? null, fn ($query, $texto) => $query->where('nombre', 'like', "%{$texto}%"))
@@ -100,12 +105,38 @@ class EjercicioController extends Controller
         return redirect()->route('ejercicios.index')->with('success', 'Ejercicio actualizado correctamente.');
     }
 
+    /**
+     * Solo se puede borrar un ejercicio que no se ha usado nunca (p. ej. uno creado por error).
+     * Si está en alguna planificación, la base de datos lo impediría igualmente (restrictOnDelete):
+     * se comprueba antes para dar un aviso claro en lugar de un error.
+     */
     public function destroy(Ejercicio $ejercicio): RedirectResponse
     {
+        if ($ejercicio->usos()->exists()) {
+            return back()->with('error', "«{$ejercicio->nombre}» se usa en alguna planificación y no se puede eliminar. Puedes desactivarlo.");
+        }
+
         // Sus clasificaciones se borran solas (cascadeOnDelete en categoria_ejercicio).
         $ejercicio->delete();
 
-        return redirect()->route('ejercicios.index')->with('success', 'Ejercicio eliminado correctamente.');
+        return back()->with('success', 'Ejercicio eliminado correctamente.');
+    }
+
+    /**
+     * Deja de aparecer en el buscador del editor. Las planificaciones que ya lo tienen no cambian.
+     */
+    public function desactivar(Ejercicio $ejercicio): RedirectResponse
+    {
+        $ejercicio->update(['activo' => false]);
+
+        return back()->with('success', "«{$ejercicio->nombre}» desactivado: ya no aparece al buscar en el editor.");
+    }
+
+    public function reactivar(Ejercicio $ejercicio): RedirectResponse
+    {
+        $ejercicio->update(['activo' => true]);
+
+        return back()->with('success', "«{$ejercicio->nombre}» reactivado: vuelve a aparecer al buscar en el editor.");
     }
 
     private function datosFormulario(): array

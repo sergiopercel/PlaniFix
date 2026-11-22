@@ -39,6 +39,14 @@
                     @endforeach
                 </select>
             </div>
+            <div class="col-sm-6 col-md-auto">
+                <label for="estado" class="form-label">Estado</label>
+                {{-- "Activos" va vacío: es lo normal y así no aparece en la URL --}}
+                <select name="estado" id="estado" class="form-select">
+                    <option value="">Activos</option>
+                    <option value="desactivados" @selected(($filtros['estado'] ?? '') === 'desactivados')>Desactivados</option>
+                </select>
+            </div>
             <div class="col-auto d-flex gap-2">
                 <button type="submit" id="boton-filtrar" class="btn btn-primary">Filtrar</button>
                 <a href="{{ route('ejercicios.index') }}" id="limpiar" class="btn btn-outline-secondary" @if (array_filter($filtros) === []) hidden @endif>Limpiar</a>
@@ -100,6 +108,7 @@
             });
             formulario.categoria.addEventListener('change', filtrar);
             formulario.tipo.addEventListener('change', filtrar);
+            formulario.estado.addEventListener('change', filtrar);
             formulario.addEventListener('submit', (evento) => {
                 evento.preventDefault();
                 filtrar();

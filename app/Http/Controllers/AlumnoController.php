@@ -22,8 +22,11 @@ class AlumnoController extends Controller
 
         $filtro = fn ($query) => $query->where('activo', ! $verArchivados)->orderBy('nombre');
 
+        // Primero el entrenador que ha iniciado sesión (sus alumnos son los que más consulta) y después el resto por nombre.
+        // Con el administrador la condición no coincide con ningún entrenador: queda el orden alfabético.
         $entrenadores = User::where('rol', 'entrenador')
             ->with(['alumnos' => $filtro])
+            ->orderByRaw('id = ? desc', [$request->user()->id])
             ->orderBy('name')
             ->get();
 
@@ -35,6 +38,18 @@ class AlumnoController extends Controller
         ];
 
         return view('alumnos.index', compact('entrenadores', 'sinEntrenador', 'verArchivados', 'totales'));
+    }
+
+    /**
+     * Ficha de un alumno con el historial de sus planificaciones (de la más reciente a la más antigua).
+     * Cualquier entrenador puede ver la de cualquier alumno: los alumnos rotan entre entrenadores.
+     */
+    public function show(Alumno $alumno): View
+    {
+        // Todo de una vez (eager loading) para no hacer una consulta por cada hueco de cada planificación.
+        $alumno->load(['entrenador', 'planificaciones.entrenador', 'planificaciones.huecos.ejercicios.ejercicio']);
+
+        return view('alumnos.show', compact('alumno'));
     }
 
     /**
