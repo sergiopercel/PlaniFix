@@ -138,6 +138,51 @@ test('si el servidor rechaza los datos el editor conserva lo escrito', function 
     expect(datosDelEditor($respuesta)['huecos']['principal'][0]['texto'])->toBe('Mi circuito');
 });
 
+// --- Usar como base ---
+
+test('usar como base abre una planificacion nueva con las lineas copiadas', function () {
+    // Base: una planificación antigua (no la última), con 3 sesiones por semana y 4 semanas
+    $base = Planificacion::create(['alumno_id' => $this->lucia->id, 'semana_inicio' => 2, 'num_semanas' => 4, 'sesiones_por_semana' => 3]);
+    $hueco = $base->huecos()->create(['parte' => 'principal', 'posicion' => 1, 'tipo' => 'ejercicios']);
+    $hueco->ejercicios()->create(['orden' => 1, 'ejercicio_id' => $this->sentadilla->id, 'detalle' => '3x10 M 12kg', 'negrita' => true]);
+    $base->huecos()->create(['parte' => 'activacion', 'posicion' => 1, 'tipo' => 'texto', 'texto' => 'Circuito', 'negrita' => false]);
+    Planificacion::create(['alumno_id' => $this->lucia->id, 'semana_inicio' => 8, 'sesiones_por_semana' => 2]);   // la última
+
+    $respuesta = $this->actingAs($this->ana)->get(route('planificaciones.create', [$this->lucia, 'base' => $base->id]));
+
+    $respuesta->assertOk()
+        ->assertSee('Nueva planificación')
+        ->assertSee('copiadas de la planificación de las', false)
+        ->assertSee(route('planificaciones.store', $this->lucia), false);   // se guarda como NUEVA
+
+    // Empieza tras la última (semana 14) y conserva la forma de la base
+    expect($respuesta->viewData('planificacion')->only(['semana_inicio', 'num_semanas', 'sesiones_por_semana']))
+        ->toBe(['semana_inicio' => 14, 'num_semanas' => 4, 'sesiones_por_semana' => 3])
+        ->and(datosDelEditor($respuesta)['huecos'])->toBe([
+            'activacion' => [['tipo' => 'texto', 'texto' => 'Circuito', 'negrita' => false, 'ejercicios' => []]],
+            'principal' => [['tipo' => 'ejercicios', 'texto' => null, 'negrita' => false, 'ejercicios' => [['ejercicio_id' => $this->sentadilla->id, 'detalle' => '3x10 M 12kg', 'negrita' => true]]]],
+        ]);
+});
+
+test('no se puede usar como base la planificacion de otro alumno', function () {
+    $otro = Alumno::create(['nombre' => 'Otro alumno', 'kdrive_folder_id' => '200']);
+    $ajena = Planificacion::create(['alumno_id' => $otro->id, 'semana_inicio' => 2, 'sesiones_por_semana' => 2]);
+
+    $this->actingAs($this->ana)->get(route('planificaciones.create', [$this->lucia, 'base' => $ajena->id]))->assertNotFound();
+});
+
+test('la ficha ofrece usar como base cualquier planificacion', function () {
+    $antigua = Planificacion::create(['alumno_id' => $this->lucia->id, 'semana_inicio' => 2, 'sesiones_por_semana' => 2]);
+    $ultima = Planificacion::create(['alumno_id' => $this->lucia->id, 'semana_inicio' => 8, 'sesiones_por_semana' => 2]);
+
+    $this->actingAs($this->ana)->get(route('alumnos.show', $this->lucia))
+        ->assertSee(route('planificaciones.create', [$this->lucia, 'base' => $antigua->id]), false)
+        ->assertSee(route('planificaciones.create', [$this->lucia, 'base' => $ultima->id]), false);
+
+    $this->lucia->update(['activo' => false]);
+    $this->actingAs($this->ana)->get(route('alumnos.show', $this->lucia))->assertDontSee('Usar como base');
+});
+
 // --- Ficha del alumno ---
 
 test('la ficha ofrece crear una planificacion y editar solo la ultima', function () {

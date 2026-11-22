@@ -21,6 +21,13 @@
         </div>
     </x-slot>
 
+    @if ($base)
+        <div class="alert alert-info" role="alert">
+            Las líneas están copiadas de la planificación de las <strong>semanas {{ $base->semana_inicio }} a {{ $base->semanaFin() }}</strong>.
+            Cambia lo que necesites: esa planificación no se modifica, y no se guarda nada hasta que pulses Guardar.
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="alert alert-danger" role="alert">
             <strong>No se ha podido guardar:</strong>

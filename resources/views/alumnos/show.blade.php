@@ -61,11 +61,14 @@
                     </h3>
                     <div id="planificacion-{{ $planificacion->id }}" class="accordion-collapse collapse {{ $loop->first ? 'show' : '' }}" data-bs-parent="#planificaciones">
                         <div class="accordion-body">
-                            {{-- Solo se edita la última planificación; las anteriores son de consulta --}}
-                            @if ($loop->first && $alumno->activo)
+                            {{-- Solo se edita la última planificación; cualquiera sirve de base para una nueva --}}
+                            @if ($alumno->activo)
                                 <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
-                                    <a href="{{ route('planificaciones.edit', $planificacion) }}" class="btn btn-sm btn-outline-primary">Editar</a>
-                                    <a href="{{ route('planificaciones.vista-previa', $planificacion) }}" class="btn btn-sm btn-primary">Vista previa y escribir en el Excel</a>
+                                    <a href="{{ route('planificaciones.create', [$alumno, 'base' => $planificacion->id]) }}" class="btn btn-sm btn-outline-secondary" title="Crea una planificación nueva con estas líneas ya copiadas">Usar como base</a>
+                                    @if ($loop->first)
+                                        <a href="{{ route('planificaciones.edit', $planificacion) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                                        <a href="{{ route('planificaciones.vista-previa', $planificacion) }}" class="btn btn-sm btn-primary">Vista previa y escribir en el Excel</a>
+                                    @endif
                                 </div>
                             @endif
 

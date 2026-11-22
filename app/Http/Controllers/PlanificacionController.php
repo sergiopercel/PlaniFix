@@ -19,22 +19,30 @@ class PlanificacionController extends Controller
     /**
      * Editor para una planificación nueva. Propone empezar en la semana siguiente a la última planificación
      * del alumno y repetir sus sesiones por semana (el entrenador puede cambiarlo).
+     *
+     * Con ?base={id}, "Usar como base": el editor se abre con las líneas de esa planificación del alumno ya copiadas.
+     * No se guarda nada hasta que el entrenador pulsa Guardar, y la planificación original no se toca.
      */
-    public function create(Alumno $alumno): View|RedirectResponse
+    public function create(Request $request, Alumno $alumno): View|RedirectResponse
     {
         if ($aviso = $this->motivoParaNoPlanificar($alumno)) {
             return redirect()->route('alumnos.show', $alumno)->with('error', $aviso);
         }
 
+        // Solo del mismo alumno: buscar dentro de sus planificaciones evita copiar la de otro cambiando el número de la URL
+        $base = $request->filled('base')
+            ? $alumno->planificaciones()->with('huecos.ejercicios')->findOrFail($request->integer('base'))
+            : null;
+
         $ultima = $alumno->planificaciones()->first();
 
         $planificacion = new Planificacion([
             'semana_inicio' => $ultima ? min($ultima->semanaFin() + 1, Planificacion::ULTIMA_SEMANA) : 1,
-            'num_semanas' => 6,
-            'sesiones_por_semana' => $ultima->sesiones_por_semana ?? 2,
+            'num_semanas' => $base->num_semanas ?? 6,
+            'sesiones_por_semana' => $base->sesiones_por_semana ?? $ultima->sesiones_por_semana ?? 2,
         ]);
 
-        return $this->editor($alumno, $planificacion, $ultima);
+        return $this->editor($alumno, $planificacion, $ultima, $base);
     }
 
     /**
@@ -167,11 +175,17 @@ class PlanificacionController extends Controller
     /**
      * Vista del editor (la misma para crear y editar) con los datos que necesita su JavaScript.
      */
-    private function editor(Alumno $alumno, Planificacion $planificacion, ?Planificacion $anterior): View
+    /**
+     * @param  Planificacion|null  $base  planificación de la que se copian las líneas ("Usar como base")
+     */
+    private function editor(Alumno $alumno, Planificacion $planificacion, ?Planificacion $anterior, ?Planificacion $base = null): View
     {
+        // Las líneas salen de la base si se copia, de la propia planificación si se edita, o de ninguna si es nueva
+        $origen = $base ?? ($planificacion->exists ? $planificacion : null);
+
         // Huecos en el mismo formato JSON que envía el editor al guardar (ver PlanificacionRequest)
         $huecos = ['activacion' => [], 'principal' => []];
-        foreach ($planificacion->exists ? $planificacion->huecos : [] as $hueco) {
+        foreach ($origen?->huecos ?? [] as $hueco) {
             $huecos[$hueco->parte->value][] = [
                 'tipo' => $hueco->tipo->value,
                 'texto' => $hueco->texto,
@@ -184,6 +198,7 @@ class PlanificacionController extends Controller
             'alumno' => $alumno,
             'planificacion' => $planificacion,
             'anterior' => $anterior,
+            'base' => $base,
             'huecos' => $huecos,
             // Catálogo completo: el buscador del editor filtra en el navegador, sin peticiones.
             // También van los desactivados: el buscador no los propone, pero se ven en las líneas que ya los tienen.
