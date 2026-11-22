@@ -43,14 +43,19 @@ function excelDelAlumnoDePrueba(array $celdas = []): string
     return $contenido;
 }
 
-/** kDrive con el Excel dado. $modificadoAlSubir permite simular que alguien lo guarda durante la escritura. */
-function simularKdriveConExcel(string $excel, int $modificadoAlSubir = MODIFICADO): void
+/**
+ * kDrive con el Excel dado. $modificadoAlSubir permite simular que alguien lo guarda durante la escritura,
+ * y $bloqueo, que alguien lo tiene abierto (formato de kDrive: locked_at / unlocked_at).
+ */
+function simularKdriveConExcel(string $excel, int $modificadoAlSubir = MODIFICADO, ?array $bloqueo = null): void
 {
     $archivo = fn (int $modificado) => ['id' => 601, 'name' => 'Planificación Lucía.xlsx', 'type' => 'file', 'last_modified_at' => $modificado, 'parent_id' => 100];
+    $sinBloqueo = ['locked_at' => null, 'unlocked_at' => null, 'description' => null, 'token' => null];
 
     Http::fake([
         'kdrive.test/3/drive/1/files/100/files*' => Http::response(['data' => [$archivo(MODIFICADO)], 'has_more' => false]),
         'kdrive.test/2/drive/1/files/601/download' => Http::response($excel),
+        'kdrive.test/3/drive/1/files/601?with=lock' => Http::response(['data' => $archivo(MODIFICADO) + ['lock' => $bloqueo ?? $sinBloqueo]]),
         'kdrive.test/3/drive/1/files/601' => Http::response(['data' => $archivo($modificadoAlSubir)]),
         'kdrive.test/3/drive/1/upload*' => Http::response(['data' => $archivo(MODIFICADO + 50)]),
     ]);
@@ -123,6 +128,7 @@ test('la vista previa muestra las sesiones repartidas y no escribe nada', functi
         ->assertSee('Planificación Lucía.xlsx')
         ->assertSeeInOrder(['Semana 1 · Sesión 1', 'Cat camel. 1x12', 'CIRCUITO', 'Sentadilla goblet. 3x10', 'Semana 1 · Sesión 2', 'Clam', 'Semana 2 · Sesión 1', 'Cat camel. 1x12'])
         ->assertDontSee('otro contenido')
+        ->assertDontSee('está abierto en kDrive')
         ->assertDontSee('name="sustituir"', false)
         ->assertSee('name="modificado" value="1000"', false);
 
@@ -147,6 +153,29 @@ test('la vista previa resalta las celdas que ya tienen otro contenido', function
         ->assertDontSee('Anotación del entrenador')
         ->assertDontSee('Sesión 3 que no se planifica')
         ->assertSee('name="sustituir"', false);
+});
+
+test('la vista previa avisa si el excel esta abierto en kdrive', function () {
+    $this->travelTo(now()->setTime(23, 0));
+    simularKdriveConExcel(excelDelAlumnoDePrueba(), bloqueo: ['locked_at' => now()->setTime(20, 0)->getTimestamp(), 'unlocked_at' => now()->setTime(22, 0)->getTimestamp(), 'description' => 'onlyoffice']);
+    $this->actingAs($this->ana)->get($this->vistaPrevia)->assertDontSee('está abierto en kDrive');   // a las 23:00 ya caducó
+
+    $this->travelTo(now()->setTime(20, 30));   // a las 20:30, el bloqueo de 20:00 a 22:00 está vigente
+    simularKdriveConExcel(excelDelAlumnoDePrueba(), bloqueo: ['locked_at' => now()->setTime(20, 0)->getTimestamp(), 'unlocked_at' => now()->setTime(22, 0)->getTimestamp(), 'description' => 'onlyoffice']);
+
+    $this->actingAs($this->ana)->get($this->vistaPrevia)
+        ->assertOk()
+        ->assertSee('El Excel está abierto en kDrive desde las 20:00')
+        ->assertSee('kDrive lo libera solo a las 22:00')
+        ->assertSee('Escribir en el Excel');   // el botón sigue: el bloqueo puede soltarse en un momento
+});
+
+test('un bloqueo ya caducado no se avisa', function () {
+    simularKdriveConExcel(excelDelAlumnoDePrueba(), bloqueo: ['locked_at' => time() - 7200, 'unlocked_at' => time() - 60, 'description' => 'onlyoffice']);
+
+    $this->actingAs($this->ana)->get($this->vistaPrevia)
+        ->assertOk()
+        ->assertDontSee('está abierto en kDrive');
 });
 
 test('si kdrive falla la vista previa vuelve a la ficha con el error', function () {

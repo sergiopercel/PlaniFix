@@ -153,6 +153,28 @@ class KdriveService
     }
 
     /**
+     * Bloqueo del archivo, si lo tiene. OnlyOffice bloquea el Excel mientras alguien lo tiene abierto en kDrive
+     * (y a veces hasta 2 horas si no se entera de que se ha cerrado); mientras dura, kDrive no deja subir versiones.
+     *
+     * @return array{desde: int, hasta: int}|null fechas en segundos (formato Unix); null si no está bloqueado
+     *
+     * @throws KdriveException
+     */
+    public function bloqueo(int|string $archivoId): ?array
+    {
+        $bloqueo = $this->pedir('GET', "/files/{$archivoId}", ['with' => 'lock'])->json('data.lock') ?? [];
+        $desde = $bloqueo['locked_at'] ?? null;
+        $hasta = $bloqueo['unlocked_at'] ?? null;
+
+        // Un bloqueo ya caducado no impide escribir
+        if ($desde === null || ($hasta !== null && $hasta <= now()->getTimestamp())) {
+            return null;
+        }
+
+        return ['desde' => (int) $desde, 'hasta' => (int) $hasta];
+    }
+
+    /**
      * Descarga un archivo de kDrive y lo guarda en $rutaDestino.
      *
      * @throws KdriveException

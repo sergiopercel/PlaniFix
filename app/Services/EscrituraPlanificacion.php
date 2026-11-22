@@ -30,6 +30,7 @@ class EscrituraPlanificacion
     /**
      * @return array{
      *     archivo: array{id: int, nombre: string, modificado: int},
+     *     bloqueo: array{desde: int, hasta: int}|null,
      *     sesiones: list<array{sesion: SesionPlanificada, actual: array{activacion: array<int, string>, principal: array<int, string>}}>,
      *     conflictos: int
      * }
@@ -40,7 +41,9 @@ class EscrituraPlanificacion
     {
         $archivo = $this->excelDe($planificacion);
 
-        return ['archivo' => $archivo] + $this->conCopiaLocal($archivo, fn (ExcelPlanificacion $excel) => $this->comparar($excel, $planificacion));
+        // Se avisa ya en la vista previa: con el Excel abierto en kDrive, la escritura fallaría
+        return ['archivo' => $archivo, 'bloqueo' => $this->kdrive->bloqueo($archivo['id'])]
+            + $this->conCopiaLocal($archivo, fn (ExcelPlanificacion $excel) => $this->comparar($excel, $planificacion));
     }
 
     /**

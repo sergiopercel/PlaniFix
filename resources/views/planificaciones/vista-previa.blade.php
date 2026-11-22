@@ -24,6 +24,19 @@
         </div>
     </div>
 
+    @if ($bloqueo)
+        @php
+            $hora = fn (int $instante) => Carbon::createFromTimestamp($instante, config('app.timezone'))->format('H:i');
+        @endphp
+        <div class="alert alert-danger" role="alert">
+            <strong>El Excel está abierto en kDrive desde las {{ $hora($bloqueo['desde']) }}</strong> y mientras siga abierto no se podrá escribir.
+            Cierra todas las pestañas o dispositivos donde esté abierto, espera un par de minutos y recarga esta página.
+            @if ($bloqueo['hasta'])
+                Si sigue bloqueado, kDrive lo libera solo a las {{ $hora($bloqueo['hasta']) }}.
+            @endif
+        </div>
+    @endif
+
     @if ($conflictos > 0)
         <div class="alert alert-warning" role="alert">
             <strong>{{ $conflictos === 1 ? 'Hay 1 celda que ya tiene' : "Hay {$conflictos} celdas que ya tienen" }} otro contenido</strong>
