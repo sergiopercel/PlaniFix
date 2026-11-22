@@ -113,6 +113,50 @@ class ExcelPlanificacion
     }
 
     /**
+     * Semanas con la pestaña coloreada: las marca la macro antigua o PlaniFix en la última semana planificada
+     * (aunque un entrenador también puede colorear alguna a mano).
+     *
+     * @return list<int>
+     */
+    public function semanasMarcadas(): array
+    {
+        $marcadas = [];
+
+        foreach ($this->semanas() as $semana) {
+            $color = $this->hoja($this->hojas[$semana])->getElementsByTagNameNS(self::NS, 'tabColor')->item(0);
+
+            if ($color) {
+                $marcadas[] = $semana;
+            }
+        }
+
+        return $marcadas;
+    }
+
+    /**
+     * Semanas con algo escrito en la activación o la parte principal de alguna sesión.
+     *
+     * @return list<int>
+     */
+    public function semanasConContenido(): array
+    {
+        $conContenido = [];
+
+        foreach ($this->semanas() as $semana) {
+            for ($sesion = 1; $sesion <= Planificacion::MAX_SESIONES_SEMANA; $sesion++) {
+                $contenido = $this->contenido($semana, $sesion);
+
+                if ($contenido['activacion'] !== [] || $contenido['principal'] !== []) {
+                    $conContenido[] = $semana;
+                    break;
+                }
+            }
+        }
+
+        return $conContenido;
+    }
+
+    /**
      * Texto que hay ahora en las celdas del bloque de una sesión (solo las líneas con contenido).
      *
      * @return array{activacion: array<int, string>, principal: array<int, string>} línea (desde 1) → texto
@@ -330,10 +374,14 @@ class ExcelPlanificacion
         if (! isset($this->documentos[$ruta])) {
             $this->documentos[$ruta] = $this->xml($ruta);
 
-            // Índice de filas por su número, para no recorrer la hoja en cada celda
+            // Índice de filas por su número, para no recorrer la hoja en cada celda. Se recorren los hijos de
+            // <sheetData> (las filas): con getElementsByTagNameNS el foreach se vuelve muy lento en hojas grandes.
             $this->filas[$ruta] = [];
-            foreach ($this->documentos[$ruta]->getElementsByTagNameNS(self::NS, 'row') as $fila) {
-                $this->filas[$ruta][(int) $fila->getAttribute('r')] = $fila;
+            $datos = $this->documentos[$ruta]->getElementsByTagNameNS(self::NS, 'sheetData')->item(0);
+            foreach ($datos?->childNodes ?? [] as $fila) {
+                if ($fila instanceof DOMElement && $fila->localName === 'row') {
+                    $this->filas[$ruta][(int) $fila->getAttribute('r')] = $fila;
+                }
             }
         }
 

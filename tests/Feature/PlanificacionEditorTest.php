@@ -4,8 +4,15 @@ use App\Models\Alumno;
 use App\Models\Ejercicio;
 use App\Models\Planificacion;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
+    // Al abrir la primera planificación de un alumno se lee su Excel: aquí kDrive simulado con la carpeta vacía
+    // (la lectura real del Excel se prueba en PlanificacionEscrituraTest)
+    config(['services.kdrive.base_url' => 'https://kdrive.test/3/drive', 'services.kdrive.token' => 'token-de-prueba',
+        'services.kdrive.drive_id' => '1', 'services.kdrive.root_folder_id' => 'raiz']);
+    Http::fake(['kdrive.test/*' => Http::response(['data' => [], 'has_more' => false])]);
+
     $this->ana = User::factory()->create(['name' => 'Ana', 'rol' => 'entrenador']);
     $this->zoe = User::factory()->create(['name' => 'Zoe', 'rol' => 'entrenador']);
     $this->lucia = Alumno::create(['nombre' => 'Lucía Martín', 'entrenador_id' => $this->ana->id, 'kdrive_folder_id' => '100']);
@@ -33,6 +40,8 @@ test('la primera planificacion de un alumno empieza en la semana 1 con 6 semanas
         ->assertSee('Nueva planificación')
         ->assertSee('Lucía Martín')
         ->assertSee('Es su primera planificación en PlaniFix')
+        // Sin Excel que leer, se propone la 1 y se explica (el editor se abre igual)
+        ->assertSee('No se ha podido leer su Excel (No hay ningún Excel')
         ->assertSee('name="semana_inicio"', false)
         ->assertSee(route('planificaciones.store', $this->lucia), false);
 

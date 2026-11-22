@@ -23,7 +23,7 @@ class PlanificacionController extends Controller
      * Con ?base={id}, "Usar como base": el editor se abre con las líneas de esa planificación del alumno ya copiadas.
      * No se guarda nada hasta que el entrenador pulsa Guardar, y la planificación original no se toca.
      */
-    public function create(Request $request, Alumno $alumno): View|RedirectResponse
+    public function create(Request $request, Alumno $alumno, EscrituraPlanificacion $escritura): View|RedirectResponse
     {
         if ($aviso = $this->motivoParaNoPlanificar($alumno)) {
             return redirect()->route('alumnos.show', $alumno)->with('error', $aviso);
@@ -36,13 +36,88 @@ class PlanificacionController extends Controller
 
         $ultima = $alumno->planificaciones()->first();
 
+        // Primera planificación en PlaniFix: la semana se deduce de lo que ya hay en su Excel
+        [$semanaInicio, $segunElExcel] = $ultima
+            ? [min($ultima->semanaFin() + 1, Planificacion::ULTIMA_SEMANA), null]
+            : $this->semanaSegunElExcel($alumno, $escritura);
+
         $planificacion = new Planificacion([
-            'semana_inicio' => $ultima ? min($ultima->semanaFin() + 1, Planificacion::ULTIMA_SEMANA) : 1,
+            'semana_inicio' => $semanaInicio,
             'num_semanas' => $base->num_semanas ?? 6,
             'sesiones_por_semana' => $base->sesiones_por_semana ?? $ultima->sesiones_por_semana ?? 2,
         ]);
 
-        return $this->editor($alumno, $planificacion, $ultima, $base);
+        return $this->editor($alumno, $planificacion, $ultima, $base, $segunElExcel);
+    }
+
+    /**
+     * Semana de inicio propuesta para la primera planificación de un alumno, y la explicación para el entrenador.
+     *
+     *   1. La pestaña coloreada más alta (la macro antigua y PlaniFix marcan la última semana planificada), y desde
+     *      ella se avanza mientras las semanas siguientes tengan ejercicios sin interrupción: si alguien escribió
+     *      más semanas sin mover la marca, la marca está desfasada.
+     *   2. Si no hay ninguna, la última semana con algo escrito.
+     *
+     * Se muestran también todas las semanas con contenido: así salta a la vista un resto suelto (p. ej. "1-13, 46"
+     * en un Excel reutilizado) y el entrenador corrige la semana. Si el Excel no se puede leer, se propone la 1.
+     *
+     * @return array{0: int, 1: string}
+     */
+    private function semanaSegunElExcel(Alumno $alumno, EscrituraPlanificacion $escritura): array
+    {
+        try {
+            ['marcadas' => $marcadas, 'conContenido' => $conContenido] = $escritura->semanasDelExcel($alumno);
+        } catch (KdriveException|ExcelPlanificacionException $e) {
+            return [1, "No se ha podido leer su Excel ({$e->getMessage()}): se propone la semana 1."];
+        }
+
+        $conEjercicios = $conContenido === [] ? 'ninguna' : self::rangos($conContenido);
+
+        if ($marcadas !== []) {
+            $marcada = max($marcadas);
+
+            // Un resto suelto más adelante (separado por semanas vacías) no cuenta: solo las semanas seguidas
+            $ultima = $marcada;
+            while (in_array($ultima + 1, $conContenido, true)) {
+                $ultima++;
+            }
+
+            $explicacion = $ultima === $marcada
+                ? "pestaña marcada en la semana {$marcada}"
+                : "pestaña marcada en la semana {$marcada}, pero hay ejercicios seguidos hasta la {$ultima}";
+
+            return [min($ultima + 1, Planificacion::ULTIMA_SEMANA), "Según su Excel: {$explicacion} · semanas con ejercicios: {$conEjercicios}."];
+        }
+
+        if ($conContenido !== []) {
+            return [min(max($conContenido) + 1, Planificacion::ULTIMA_SEMANA), "Según su Excel: sin pestaña marcada · semanas con ejercicios: {$conEjercicios}."];
+        }
+
+        return [1, 'Según su Excel: todavía no tiene ninguna semana planificada.'];
+    }
+
+    /**
+     * [1, 2, 3, 7, 9, 10] → "1-3, 7, 9-10"
+     *
+     * @param  list<int>  $semanas  ordenadas
+     */
+    private static function rangos(array $semanas): string
+    {
+        $tramos = [];
+        $inicio = $fin = array_shift($semanas);
+
+        foreach ($semanas as $semana) {
+            if ($semana === $fin + 1) {
+                $fin = $semana;
+
+                continue;
+            }
+            $tramos[] = $inicio === $fin ? "{$inicio}" : "{$inicio}-{$fin}";
+            $inicio = $fin = $semana;
+        }
+        $tramos[] = $inicio === $fin ? "{$inicio}" : "{$inicio}-{$fin}";
+
+        return implode(', ', $tramos);
     }
 
     /**
@@ -177,8 +252,9 @@ class PlanificacionController extends Controller
      */
     /**
      * @param  Planificacion|null  $base  planificación de la que se copian las líneas ("Usar como base")
+     * @param  string|null  $segunElExcel  de dónde sale la semana propuesta (primera planificación)
      */
-    private function editor(Alumno $alumno, Planificacion $planificacion, ?Planificacion $anterior, ?Planificacion $base = null): View
+    private function editor(Alumno $alumno, Planificacion $planificacion, ?Planificacion $anterior, ?Planificacion $base = null, ?string $segunElExcel = null): View
     {
         // Las líneas salen de la base si se copia, de la propia planificación si se edita, o de ninguna si es nueva
         $origen = $base ?? ($planificacion->exists ? $planificacion : null);
@@ -199,6 +275,7 @@ class PlanificacionController extends Controller
             'planificacion' => $planificacion,
             'anterior' => $anterior,
             'base' => $base,
+            'segunElExcel' => $segunElExcel,
             'huecos' => $huecos,
             // Catálogo completo: el buscador del editor filtra en el navegador, sin peticiones.
             // También van los desactivados: el buscador no los propone, pero se ven en las líneas que ya los tienen.

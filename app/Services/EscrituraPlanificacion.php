@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ParteSesion;
 use App\Exceptions\ExcelPlanificacionException;
 use App\Exceptions\KdriveException;
+use App\Models\Alumno;
 use App\Models\Planificacion;
 use App\Support\SesionPlanificada;
 
@@ -84,11 +85,37 @@ class EscrituraPlanificacion
     }
 
     /**
+     * Qué semanas del Excel del alumno están ya planificadas: las de pestaña coloreada y las que tienen algo
+     * escrito. Sirve para proponer la semana de inicio de su primera planificación en PlaniFix. Solo lee.
+     *
+     * @return array{marcadas: list<int>, conContenido: list<int>}
+     *
+     * @throws KdriveException|ExcelPlanificacionException
+     */
+    public function semanasDelExcel(Alumno $alumno): array
+    {
+        $archivo = $this->excelDelAlumno($alumno);
+
+        return $this->conCopiaLocal($archivo, fn (ExcelPlanificacion $excel) => [
+            'marcadas' => $excel->semanasMarcadas(),
+            'conContenido' => $excel->semanasConContenido(),
+        ]);
+    }
+
+    /**
      * @return array{id: int, nombre: string, modificado: int}
      */
     private function excelDe(Planificacion $planificacion): array
     {
-        $carpeta = $planificacion->alumno->kdrive_folder_id;
+        return $this->excelDelAlumno($planificacion->alumno);
+    }
+
+    /**
+     * @return array{id: int, nombre: string, modificado: int}
+     */
+    private function excelDelAlumno(Alumno $alumno): array
+    {
+        $carpeta = $alumno->kdrive_folder_id;
 
         if (empty($carpeta)) {
             throw KdriveException::alumnoSinCarpeta();

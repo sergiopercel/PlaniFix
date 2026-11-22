@@ -19,6 +19,10 @@
         <div class="text-body-secondary">
             {{ $anterior ? "Planificación anterior: semanas {$anterior->semana_inicio} a {$anterior->semanaFin()}" : 'Es su primera planificación en PlaniFix' }}
         </div>
+        @if ($segunElExcel)
+            {{-- Para que el entrenador vea de dónde sale la semana propuesta y detecte restos sueltos --}}
+            <div class="small text-body-secondary">{{ $segunElExcel }}</div>
+        @endif
     </x-slot>
 
     @if ($base)

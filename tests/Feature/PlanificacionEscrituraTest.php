@@ -21,15 +21,22 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
  */
 const MODIFICADO = 1000;
 
-/** Contenido de un Excel de alumno. $celdas: ['Semana 1' => ['A6' => 'texto', ...]] */
-function excelDelAlumnoDePrueba(array $celdas = []): string
+/**
+ * Contenido de un Excel de alumno. $celdas: ['Semana 1' => ['A6' => 'texto', ...]]; $marcadas: hojas con la pestaña coloreada.
+ *
+ * @param  list<string>  $hojas
+ */
+function excelDelAlumnoDePrueba(array $celdas = [], array $marcadas = [], array $hojas = ['Semana 1', 'Semana 2', 'Semana 3']): string
 {
     $libro = new Spreadsheet;
     $libro->getActiveSheet()->setTitle('Datos');
 
-    foreach (['Semana 1', 'Semana 2', 'Semana 3'] as $nombre) {
+    foreach ($hojas as $nombre) {
         $hoja = $libro->createSheet()->setTitle($nombre);
         $hoja->setCellValue('A5', 'FECHA');
+        if (in_array($nombre, $marcadas, true)) {
+            $hoja->getTabColor()->setRGB('FFC000');
+        }
         foreach ($celdas[$nombre] ?? [] as $celda => $texto) {
             $hoja->setCellValue($celda, $texto);
         }
@@ -201,6 +208,71 @@ test('si al excel le falta una semana se avisa', function () {
     $this->actingAs($this->ana)->get($this->vistaPrevia)
         ->assertRedirect(route('alumnos.show', $this->lucia))
         ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'Semana 4'));
+});
+
+// --- Semana de inicio de la primera planificación (se lee el Excel) ---
+
+/** Editor de una planificación nueva de Lucía, sin planificaciones en PlaniFix, con este Excel. */
+function primeraPlanificacionCon(string $excel)
+{
+    test()->planificacion->delete();
+    simularKdriveConExcel($excel);
+
+    return test()->actingAs(test()->ana)->get(route('planificaciones.create', test()->lucia))->assertOk();
+}
+
+$semanas = array_map(fn ($n) => "Semana {$n}", range(0, 20));
+
+test('la primera planificacion empieza tras la pestaña marcada', function () use ($semanas) {
+    // Marcadas la 7 y la 13 (como hacía la macro); con ejercicios de la 1 a la 13 y un resto suelto en la 18
+    $celdas = [];
+    foreach ([...range(1, 13), 18] as $n) {
+        $celdas["Semana {$n}"] = ['E6' => 'Sentadilla goblet. 3x10'];
+    }
+
+    $respuesta = primeraPlanificacionCon(excelDelAlumnoDePrueba($celdas, marcadas: ['Semana 7', 'Semana 13'], hojas: $semanas));
+
+    $respuesta->assertSee('Según su Excel: pestaña marcada en la semana 13 · semanas con ejercicios: 1-13, 18.');
+    expect($respuesta->viewData('planificacion')->semana_inicio)->toBe(14);
+});
+
+test('si hay ejercicios seguidos despues de la pestaña marcada la marca esta desfasada', function () use ($semanas) {
+    // Caso real: marcada la 10, pero con ejercicios de la 0 a la 12 (y un resto suelto en la 18, que no cuenta)
+    $celdas = [];
+    foreach ([...range(0, 12), 18] as $n) {
+        $celdas["Semana {$n}"] = ['A6' => 'Cat camel'];
+    }
+
+    $respuesta = primeraPlanificacionCon(excelDelAlumnoDePrueba($celdas, marcadas: ['Semana 10'], hojas: $semanas));
+
+    $respuesta->assertSee('Según su Excel: pestaña marcada en la semana 10, pero hay ejercicios seguidos hasta la 12 · semanas con ejercicios: 0-12, 18.');
+    expect($respuesta->viewData('planificacion')->semana_inicio)->toBe(13);
+});
+
+test('sin pestaña marcada la primera planificacion empieza tras la ultima semana con ejercicios', function () use ($semanas) {
+    $respuesta = primeraPlanificacionCon(excelDelAlumnoDePrueba([
+        'Semana 3' => ['A6' => 'Cat camel'],
+        'Semana 4' => ['A52' => 'Clam'],   // en la sesión 3 también cuenta
+        'Semana 5' => ['H6' => 'Anotación'],   // otra columna: no cuenta
+    ], hojas: $semanas));
+
+    $respuesta->assertSee('Según su Excel: sin pestaña marcada · semanas con ejercicios: 3-4.');
+    expect($respuesta->viewData('planificacion')->semana_inicio)->toBe(5);
+});
+
+test('con el excel vacio la primera planificacion empieza en la semana 1', function () use ($semanas) {
+    $respuesta = primeraPlanificacionCon(excelDelAlumnoDePrueba(hojas: $semanas));
+
+    $respuesta->assertSee('todavía no tiene ninguna semana planificada');
+    expect($respuesta->viewData('planificacion')->semana_inicio)->toBe(1);
+});
+
+test('si el alumno ya tiene planificaciones no se lee el excel', function () {
+    $this->actingAs($this->ana)->get(route('planificaciones.create', $this->lucia))
+        ->assertOk()
+        ->assertDontSee('Según su Excel');
+
+    Http::assertNothingSent();
 });
 
 // --- Escribir ---
